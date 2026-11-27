@@ -738,6 +738,11 @@ class ContractWireCompatibilityTest {
               20 EMAIL_TEMPLATE_CHURCH_SUSPENDED
               21 EMAIL_TEMPLATE_CHURCH_SUSPENSION_LIFTED
               22 EMAIL_TEMPLATE_TWO_FACTOR_RESET_REQUESTED
+              23 EMAIL_TEMPLATE_GIFT_RESUME_LINK
+              24 EMAIL_TEMPLATE_GIFT_CONFIRMATION
+              25 EMAIL_TEMPLATE_RECURRING_GIFT_FAILED
+              26 EMAIL_TEMPLATE_GIFT_AUTHENTICATION_REQUIRED
+              27 EMAIL_TEMPLATE_GIFT_DISPUTE_OPENED
               reserved 1
               reserved 2
             enum ecclesiaflow.email.Priority

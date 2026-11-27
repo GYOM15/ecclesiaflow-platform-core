@@ -54,6 +54,13 @@ enum EmailTemplateType {
   EMAIL_TEMPLATE_CHURCH_SUSPENSION_LIFTED = 21;      // Church suspension lifted, to its owner and administrators
   // Sent to the account's address before anything changes, so a holder who never asked can contest it.
   EMAIL_TEMPLATE_TWO_FACTOR_RESET_REQUESTED = 22;    // A two-factor reset request was opened for the account
+  // Card gifts, platform notices outside any church's quota. A mail names neither the card nor its digits; a link
+  // it carries is single-use and opens the church's page, never the provider's.
+  EMAIL_TEMPLATE_GIFT_RESUME_LINK = 23;              // Card payments are back: a link that finishes the gift left unpaid
+  EMAIL_TEMPLATE_GIFT_CONFIRMATION = 24;             // A card gift was received, sent on the church's behalf
+  EMAIL_TEMPLATE_RECURRING_GIFT_FAILED = 25;         // A recurring gift's charge was refused: change the card or stop it
+  EMAIL_TEMPLATE_GIFT_AUTHENTICATION_REQUIRED = 26;  // The bank asks the donor to confirm a recurring gift on a hosted page
+  EMAIL_TEMPLATE_GIFT_DISPUTE_OPENED = 27;           // A gift's payment is disputed, to the church's finance holders
 }
 
 // Request to send an email
