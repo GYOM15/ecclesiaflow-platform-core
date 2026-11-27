@@ -972,6 +972,28 @@ event id or account.
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
 
+## Upgrading to 0.6.14
+
+Added only: a module that adopts nothing keeps its answers byte for byte.
+
+| Change in 0.6.14 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `EmailTemplateType` 23 to 27 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+
+The mails of card gifts (ARCHITECTURE-PAIEMENTS.md §8.4), platform notices outside any church's quota. None names
+the card or its digits; a link one carries is single-use and opens the church's page, never the provider's.
+
+| Value | `EmailTemplateType` | Sent by | To |
+|---|---|---|---|
+| 23 | `EMAIL_TEMPLATE_GIFT_RESUME_LINK` | church | the member or the visitor who asked for a link while card payments were down |
+| 24 | `EMAIL_TEMPLATE_GIFT_CONFIRMATION` | church | the donor, on the church's behalf, once the payment is read back paid |
+| 25 | `EMAIL_TEMPLATE_RECURRING_GIFT_FAILED` | church | the donor, when a recurring gift's charge is refused |
+| 26 | `EMAIL_TEMPLATE_GIFT_AUTHENTICATION_REQUIRED` | church | the donor, when the bank wants them to confirm a recurring gift |
+| 27 | `EMAIL_TEMPLATE_GIFT_DISPUTE_OPENED` | church | the church's `MANAGE_FINANCES` holders |
+
+Adopting it: communication ships the FR and EN templates of 23 to 27 before church sends any of them, since it
+refuses a template type it has no mail for.
+
 ## Upgrading to 0.6.13
 
 Added only: a module that adopts nothing keeps its answers byte for byte.
