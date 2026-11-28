@@ -58,7 +58,8 @@ service PaymentsService {
   rpc ListPayments(ListPaymentsRequest) returns (ListPaymentsResponse);
   // A full or partial refund. Scope ef:payments:refund:write.
   rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
-  // The lines of a paid payout. Scope ef:payments:payout:read.
+  // The lines of a paid payout, or of one the bank refused after it was paid: the
+  // church sees which gifts wait for a new payout. Scope ef:payments:payout:read.
   rpc ListPayoutLines(ListPayoutLinesRequest) returns (ListPayoutLinesResponse);
   // Scope ef:payments:status:read.
   rpc GetProviderStatus(GetProviderStatusRequest) returns (GetProviderStatusResponse);
@@ -688,8 +689,9 @@ message RefundPaymentResponse {
 message ListPayoutLinesRequest {
   string merchant_account_id = 1;
 
-  // The payout of PayoutChangedEvent. One that is not PAID has no lines yet:
-  // FAILED_PRECONDITION.
+  // The payout of PayoutChangedEvent. One that is neither PAID nor FAILED after
+  // being paid has no lines yet: FAILED_PRECONDITION. A service older than this
+  // comment refuses a FAILED one the same way.
   string payout_id = 2;
 
   // 1 to 500, else INVALID_ARGUMENT; 0 is 200.

@@ -680,6 +680,7 @@ class ContractWireCompatibilityTest {
               5 map<string,string> variables
               6 ecclesiaflow.email.Priority priority
               7 optional string locale
+              8 optional string reply_to
             message ecclesiaflow.email.SendEmailResponse
               1 string email_id
               2 ecclesiaflow.email.Status status
