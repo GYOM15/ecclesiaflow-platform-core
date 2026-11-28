@@ -72,6 +72,9 @@ message SendEmailRequest {
   map<string, string> variables = 5;         // Template variables
   Priority priority = 6;                     // Email priority
   optional string locale = 7;                // Recipient render locale (BCP-47); defaults to fr when absent/unsupported
+  // Where the recipient's answer goes, e.g. a church's confirmed contact address on a gift
+  // confirmation sent on its behalf. Absent: no Reply-To, the answer goes to the sender.
+  optional string reply_to = 8;
 }
 
 // Priority levels for email processing
