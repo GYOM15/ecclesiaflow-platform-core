@@ -61,6 +61,8 @@ enum EmailTemplateType {
   EMAIL_TEMPLATE_RECURRING_GIFT_FAILED = 25;         // A recurring gift's charge was refused: change the card or stop it
   EMAIL_TEMPLATE_GIFT_AUTHENTICATION_REQUIRED = 26;  // The bank asks the donor to confirm a recurring gift on a hosted page
   EMAIL_TEMPLATE_GIFT_DISPUTE_OPENED = 27;           // A gift's payment is disputed, to the church's finance holders
+  // A mail only, nothing to do: leaving a church does not stop a gift, which the donor still stops from « Mes dons ».
+  EMAIL_TEMPLATE_RECURRING_GIFT_CONTINUES = 28;      // The donor left the church: their recurring gift to it goes on
 }
 
 // Request to send an email

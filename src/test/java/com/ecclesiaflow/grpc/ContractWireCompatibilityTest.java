@@ -744,6 +744,7 @@ class ContractWireCompatibilityTest {
               25 EMAIL_TEMPLATE_RECURRING_GIFT_FAILED
               26 EMAIL_TEMPLATE_GIFT_AUTHENTICATION_REQUIRED
               27 EMAIL_TEMPLATE_GIFT_DISPUTE_OPENED
+              28 EMAIL_TEMPLATE_RECURRING_GIFT_CONTINUES
               reserved 1
               reserved 2
             enum ecclesiaflow.email.Priority
