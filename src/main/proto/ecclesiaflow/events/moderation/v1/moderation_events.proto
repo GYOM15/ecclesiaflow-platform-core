@@ -80,4 +80,10 @@ message ModerationActionTakenEvent {
 
   // Keycloak sub of the moderator, from the platform or a church.
   string actor_user_id = 5;
+
+  // Keycloak sub of the account an account action (ACCOUNT_SUSPENDED,
+  // SUSPENSION_LIFTED) was taken on, so church closes a report only for the
+  // account it names. Empty for a content action and from a producer older
+  // than the field: church then dates the action but keeps the report open.
+  string subject_user_id = 6;
 }

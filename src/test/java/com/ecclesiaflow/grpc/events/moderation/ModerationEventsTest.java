@@ -58,4 +58,20 @@ class ModerationEventsTest {
         assertThat(received.getReportId()).isEmpty();
         assertThat(received.getAction()).isEqualTo("ACCOUNT_SUSPENDED");
     }
+
+    @Test
+    @DisplayName("An action from a producer older than the subject reads with an empty subject")
+    void actionWithoutSubject() throws Exception {
+        ModerationActionTakenEvent older = ModerationActionTakenEvent.newBuilder()
+                .setEventId("a2")
+                .setReportId("r1")
+                .setAction("ACCOUNT_SUSPENDED")
+                .setActorUserId("moderator")
+                .build();
+
+        ModerationActionTakenEvent received = ModerationActionTakenEvent.parseFrom(older.toByteArray());
+
+        assertThat(received.getSubjectUserId()).isEmpty();
+        assertThat(received.getReportId()).isEqualTo("r1");
+    }
 }
