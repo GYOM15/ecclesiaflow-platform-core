@@ -972,6 +972,23 @@ event id or account.
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
 
+## Upgrading to 0.6.17
+
+| Change in 0.6.17 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `EmailTemplateType` 29 and 30 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+
+The notices of the back-office's team screen (ARCHITECTURE-BACK-OFFICE.md §2), platform notices outside any
+church's quota, like 22.
+
+| Value | `EmailTemplateType` | Sent by | To |
+|---|---|---|---|
+| 29 | `EMAIL_TEMPLATE_PLATFORM_ROLE_GRANTED` | auth | the account, when a platform role is granted to it |
+| 30 | `EMAIL_TEMPLATE_PLATFORM_ROLE_REVOKED` | auth | the account, when a platform role is withdrawn from it |
+
+Adopting it: communication ships the FR and EN templates of 29 and 30 before auth sends either, since it refuses a
+template type it has no mail for.
+
 ## Upgrading to 0.6.14
 
 Added only: a module that adopts nothing keeps its answers byte for byte.
