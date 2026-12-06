@@ -422,6 +422,7 @@ class ContractWireCompatibilityTest {
               NoticeSignupOnAddress ecclesiaflow.auth.NoticeSignupOnAddressRequest -> ecclesiaflow.auth.NoticeSignupOnAddressResponse
               GetSignInMethods ecclesiaflow.auth.GetSignInMethodsRequest -> ecclesiaflow.auth.GetSignInMethodsResponse
               IssuePasswordSetupAction ecclesiaflow.auth.IssuePasswordSetupActionRequest -> ecclesiaflow.auth.IssuePasswordSetupActionResponse
+              GetPlatformRoles ecclesiaflow.auth.GetPlatformRolesRequest -> ecclesiaflow.auth.GetPlatformRolesResponse
             message ecclesiaflow.auth.TemporaryTokenRequest
               1 string email
               2 string member_id
@@ -521,6 +522,11 @@ class ContractWireCompatibilityTest {
               2 string action_token
               3 int64 expires_at_epoch_ms
               4 bool password_already_set
+            message ecclesiaflow.auth.GetPlatformRolesRequest
+              1 string keycloak_user_id
+            message ecclesiaflow.auth.GetPlatformRolesResponse
+              1 repeated string platform_roles
+              2 bool realm_admin
             file ecclesiaflow/church/church_service.proto package ecclesiaflow.church java_package com.ecclesiaflow.grpc.church
             service ecclesiaflow.church.ChurchService
               OnSignupCompleted ecclesiaflow.church.OnSignupCompletedRequest -> ecclesiaflow.church.OnSignupCompletedResponse
