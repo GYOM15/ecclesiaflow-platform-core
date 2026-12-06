@@ -500,11 +500,40 @@ this list names it. The token is the one Spring Security authenticated for the r
 attribute its bearer filter saves it in, so a request refused by the chain's authorization or by the operation's
 surface keeps its application.
 
+**Latency buckets.** `ServerRequestsSloMeterFilter` gives `http.server.requests` six boundaries, 50 ms, 100 ms,
+250 ms, 500 ms, 1 s and 2.5 s, so Prometheus computes a p95 per module or per application with
+`histogram_quantile`. Each tag combination gains seven `_bucket` series, `+Inf` included, where Spring Boot's full
+histogram would add about seventy on the Pi's single Prometheus. A healthy module answers within the first buckets
+and a degraded one shows in the last; past 2.5 s the p95 reads "over 2.5 s". The filter runs before Spring Boot's
+property filter, so a module that sets `management.metrics.distribution.slo.http.server.requests` replaces the six
+boundaries with its own.
+
 | Property | Default | Effect |
 |---|---|---|
 | `ecclesiaflow.platform.web.observation.client-tag.enabled` | `true` | `false` removes the tag |
+| `ecclesiaflow.platform.web.observation.latency-buckets.enabled` | `true` | `false` removes the buckets |
 
-A `RequestClientObservationFilter` bean the module declares replaces the one registered here.
+A `RequestClientObservationFilter` or `ServerRequestsSloMeterFilter` bean the module declares replaces the one
+registered here.
+
+What Prometheus then holds, with the `module` label its scrape adds (`rate` over 2 minutes or more: the scrape is
+every 30 seconds):
+
+| Series | Labels |
+|---|---|
+| `http_server_requests_seconds_count`, `_sum` | `method`, `uri`, `status`, `outcome`, `exception`, `error`, `client` |
+| `http_server_requests_seconds_max` | the same |
+| `http_server_requests_seconds_bucket` | the same, plus `le`: `0.05`, `0.1`, `0.25`, `0.5`, `1.0`, `2.5`, `+Inf` |
+
+```promql
+# Requests per minute from each application to each module
+sum by (module, client) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[2m])) * 60
+# Share of 5xx answers per module and application
+sum by (module, client) (rate(http_server_requests_seconds_count{status=~"5..", uri!~"/actuator.*"}[5m]))
+  / sum by (module, client) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m]))
+# p95 latency per module
+histogram_quantile(0.95, sum by (le, module) (rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m])))
+```
 
 ## Actuator endpoints on the management port
 
@@ -1010,6 +1039,7 @@ event id or account.
 |---|---|---|
 | `EmailTemplateType` 29 and 30 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
 | `http.server.requests` gains a `client` tag ([HTTP request metrics](#http-request-metrics)) | Each series of the module splits by calling application; a query that sums by `module` reads the same totals | None; a query that matched a series by all its labels adds `client` or sums it away |
+| `http.server.requests` gains six latency buckets | Seven `_bucket` series per tag combination on the scrape | None; a module that sets `management.metrics.distribution.slo.http.server.requests` keeps its own boundaries |
 
 The notices of the back-office's team screen (ARCHITECTURE-BACK-OFFICE.md §2), platform notices outside any
 church's quota, like 22.

@@ -215,6 +215,17 @@ class PlatformHttpObservationServerTest {
     }
 
     @Test
+    @DisplayName("exports the six latency buckets and +Inf for each series, ready for histogram_quantile")
+    void latencyBuckets() {
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(scraped(SERIES + "_bucket"))
+                .filteredOn(line -> "web".equals(line.get("client")) && "200".equals(line.get("status")))
+                .extracting(line -> line.get("le"))
+                .map(le -> "+Inf".equals(le) ? Double.POSITIVE_INFINITY : Double.parseDouble(le))
+                .containsExactlyInAnyOrder(0.05, 0.1, 0.25, 0.5, 1.0, 2.5, Double.POSITIVE_INFINITY));
+        assertThat(scraped(SERIES + "_bucket")).allSatisfy(line -> assertThat(line).containsKey("client"));
+    }
+
+    @Test
     @DisplayName("every http.server.requests series carries the tag, from the closed set only")
     void everySeriesCarriesTheTag() {
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(scraped(SERIES + "_count"))
