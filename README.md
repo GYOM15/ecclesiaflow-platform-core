@@ -203,8 +203,11 @@ another surface.
 | `ecclesiaflow.security.surface.operating-clients` | the three above | the `azp` values confined to `platform` operations; an emptied list keeps the default |
 
 Metrics: `surface_mode{mode}` (1 for the mode in force) and
-`ef_surface_refused_total{surface,caller,mode}`. No `ecclesiaflow.*` property turns the rule off; a
-module that must not run it excludes the auto-configuration.
+`ef_surface_refused_total{surface,caller,mode}`: `surface` is `member`, `console`, `platform`,
+`platform-billing`, `platform-support` or `platform-administration`, `caller` is `console`, `moderation` or
+`other`. The series of each platform duty the module's contract declares are at 0 from startup, one per caller,
+so `increase()` sees the first refusal; the others appear at their first refusal. No `ecclesiaflow.*` property
+turns the rule off; a module that must not run it excludes the auto-configuration.
 
 ## Idempotent creations (OpenAPI `x-ef-idempotency`)
 
@@ -473,6 +476,67 @@ flags.
 | `ecclesiaflow.platform.web.traceparent.enabled` | `true` | `false` removes the filter |
 
 A `FilterRegistrationBean<TraceparentFilter>` the module declares replaces the one registered here.
+
+## HTTP request metrics
+
+`PlatformHttpObservationAutoConfiguration` adds to Spring Boot's `http.server.requests` what the back-office's
+pulse reads, on every servlet module, with no code in the module.
+
+**The calling application.** `RequestClientObservationFilter` puts a `client` tag on every request: the short
+name of the Keycloak client the request's access token was issued to (its `azp`), from a closed list in
+`RequestClients`. One series then carries the flow of each application to each module.
+
+| `azp` | `client` |
+|---|---|
+| `ecclesiaflow-frontend` | `web` |
+| `ecclesiaflow-mobile-ios` | `ios` |
+| `ecclesiaflow-mobile-android` | `android` |
+| `ecclesiaflow-backoffice` | `backoffice` |
+| `ecclesiaflow-moderation-cli` | `moderation-cli` |
+| `ecclesiaflow-billing-cli` | `billing-cli` |
+| `ecclesiaflow-auth-backend`, `-members-backend`, `-church-backend`, `-communication-backend`, `-chat-backend`, `-billing-backend` | `auth`, `members`, `church`, `communication`, `chat`, `billing` |
+| any other client, or a token without `azp` | `other` |
+| no authenticated token: a public route, no token, a token the module could not read | `none` |
+
+The tag never holds a value the caller chose, a person, a church or a client id: a new client reads `other` until
+this list names it. The token is the one Spring Security authenticated for the request, read from the request
+attribute its bearer filter saves it in, so a request refused by the chain's authorization or by the operation's
+surface keeps its application.
+
+**Latency buckets.** `ServerRequestsSloMeterFilter` gives `http.server.requests` six boundaries, 50 ms, 100 ms,
+250 ms, 500 ms, 1 s and 2.5 s, so Prometheus computes a p95 per module or per application with
+`histogram_quantile`. Each tag combination gains seven `_bucket` series, `+Inf` included, where Spring Boot's full
+histogram would add about seventy on the Pi's single Prometheus. A healthy module answers within the first buckets
+and a degraded one shows in the last; past 2.5 s the p95 reads "over 2.5 s". The filter runs before Spring Boot's
+property filter, so a module that sets `management.metrics.distribution.slo.http.server.requests` replaces the six
+boundaries with its own.
+
+| Property | Default | Effect |
+|---|---|---|
+| `ecclesiaflow.platform.web.observation.client-tag.enabled` | `true` | `false` removes the tag |
+| `ecclesiaflow.platform.web.observation.latency-buckets.enabled` | `true` | `false` removes the buckets |
+
+A `RequestClientObservationFilter` or `ServerRequestsSloMeterFilter` bean the module declares replaces the one
+registered here.
+
+What Prometheus then holds, with the `module` label its scrape adds (`rate` over 2 minutes or more: the scrape is
+every 30 seconds):
+
+| Series | Labels |
+|---|---|
+| `http_server_requests_seconds_count`, `_sum` | `method`, `uri`, `status`, `outcome`, `exception`, `error`, `client` |
+| `http_server_requests_seconds_max` | the same |
+| `http_server_requests_seconds_bucket` | the same, plus `le`: `0.05`, `0.1`, `0.25`, `0.5`, `1.0`, `2.5`, `+Inf` |
+
+```promql
+# Requests per minute from each application to each module
+sum by (module, client) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[2m])) * 60
+# Share of 5xx answers per module and application
+sum by (module, client) (rate(http_server_requests_seconds_count{status=~"5..", uri!~"/actuator.*"}[5m]))
+  / sum by (module, client) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m]))
+# p95 latency per module
+histogram_quantile(0.95, sum by (le, module) (rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m])))
+```
 
 ## Actuator endpoints on the management port
 
@@ -971,6 +1035,28 @@ event id or account.
 | Error responses | `PlatformRestExceptionHandler` (lowest precedence, `ApiErrorResponse` with `errorCode`), `GrpcExceptionServerInterceptor`, `ExceptionClassifier` beans for module exceptions | `ecclesiaflow.platform.web.errors.enabled` |
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
+
+## Upgrading to 0.6.17
+
+| Change in 0.6.17 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `EmailTemplateType` 29 to 32 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+| `http.server.requests` gains a `client` tag ([HTTP request metrics](#http-request-metrics)) | Each series of the module splits by calling application; a query that sums by `module` reads the same totals | None; a query that matched a series by all its labels adds `client` or sums it away |
+| `http.server.requests` gains six latency buckets | Seven `_bucket` series per tag combination on the scrape | None; a module that sets `management.metrics.distribution.slo.http.server.requests` keeps its own boundaries |
+| `ef_surface_refused_total` of each platform duty the contract declares is at 0 from startup | Three series per duty on the scrape before any refusal | None |
+
+The notices of the back-office's team screen (ARCHITECTURE-BACK-OFFICE.md §2), platform notices outside any
+church's quota, like 22.
+
+| Value | `EmailTemplateType` | Sent by | To |
+|---|---|---|---|
+| 29 | `EMAIL_TEMPLATE_PLATFORM_ROLE_GRANTED` | auth | the account, when a platform role is granted to it |
+| 30 | `EMAIL_TEMPLATE_PLATFORM_ROLE_REVOKED` | auth | the account, when a platform role is withdrawn from it |
+| 31 | `EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_GRANTED` | auth | every other super admin who can sign in, when a platform role is granted to someone |
+| 32 | `EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_REVOKED` | auth | every other super admin who can sign in, when a platform role is withdrawn from someone |
+
+Adopting it: communication ships the FR and EN templates of 29 to 32 before auth sends any, since it refuses a
+template type it has no mail for.
 
 ## Upgrading to 0.6.14
 

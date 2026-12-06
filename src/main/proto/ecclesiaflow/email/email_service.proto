@@ -63,6 +63,14 @@ enum EmailTemplateType {
   EMAIL_TEMPLATE_GIFT_DISPUTE_OPENED = 27;           // A gift's payment is disputed, to the church's finance holders
   // A mail only, nothing to do: leaving a church does not stop a gift, which the donor still stops from « Mes dons ».
   EMAIL_TEMPLATE_RECURRING_GIFT_CONTINUES = 28;      // The donor left the church: their recurring gift to it goes on
+  // Platform notices outside any church's quota, to the account's own address: a role given or withdrawn without
+  // its holder knowing is how a taken super admin account would show.
+  EMAIL_TEMPLATE_PLATFORM_ROLE_GRANTED = 29;         // A platform role was granted to the account
+  EMAIL_TEMPLATE_PLATFORM_ROLE_REVOKED = 30;         // A platform role was withdrawn from the account
+  // The same change told to every other super admin who can sign in: a session taken over and used on the team
+  // reaches a mailbox it does not control.
+  EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_GRANTED = 31;    // To the other super admins: a platform role was granted to someone
+  EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_REVOKED = 32;    // To the other super admins: a platform role was withdrawn from someone
 }
 
 // Request to send an email
