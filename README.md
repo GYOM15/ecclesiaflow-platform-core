@@ -1036,6 +1036,28 @@ event id or account.
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
 
+## Upgrading to 0.6.19
+
+| Change in 0.6.19 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `AuthService.GetPlatformRoles` is a new RPC, and `S2sScopeRegistry` lists every RPC of a bound service, implemented or not | auth does not start: `s2s scope registry is incomplete` | Override it with `@S2sScopeRequired("ef:auth:platform-roles:read")`, implemented or as a stub that answers `UNIMPLEMENTED` |
+
+Adopting it, in deploy order (each step ships before the next one uses it):
+
+| Module | Does |
+|---|---|
+| auth | Declares `ef:auth:platform-roles:read` in `provisioning/client-scopes.txt` and gives it to `ecclesiaflow-members-backend` only; implements `GetPlatformRoles` from the account's realm roles, composites resolved, plus any `realm-management` client role as `realm_admin`; `NOT_FOUND` for an account Keycloak does not know |
+| members | Before any write of a suspension, refuses a target that holds a platform role or `realm_admin` (`PLATFORM_ACCOUNT_PROTECTED`, 409); refuses the gesture when auth does not answer |
+
+## Upgrading to 0.6.18
+
+| Change in 0.6.18 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `ModerationActionTakenEvent` gains `subject_user_id` (6): the account an `ACCOUNT_SUSPENDED` or `SUSPENSION_LIFTED` action was taken on | None: an older producer sends it empty | None |
+
+Adopting it: members sets it on every account action; church then closes the report a members action cites only
+when the subject is the reported account, and dates an action without a subject without closing its report.
+
 ## Upgrading to 0.6.17
 
 | Change in 0.6.17 | Effect on a module that adopts nothing | Fix |

@@ -39,6 +39,10 @@ service AuthService {
   // password ever crosses our servers. Idempotent, since members retries it after a failed commit.
   // Scope ef:auth:token:issue, granted to members only.
   rpc IssuePasswordSetupAction(IssuePasswordSetupActionRequest) returns (IssuePasswordSetupActionResponse);
+  // The platform roles an account holds, read from Keycloak, so members can refuse to
+  // suspend an operator of the platform without holding any Keycloak access itself.
+  // Scope ef:auth:platform-roles:read, granted to members only.
+  rpc GetPlatformRoles(GetPlatformRolesRequest) returns (GetPlatformRolesResponse);
 }
 
 // ============================================================================
@@ -339,4 +343,25 @@ message IssuePasswordSetupActionResponse {
   // The account already holds a password: no token is minted, so a signup cannot replace the
   // password of an account; the member signs in as usual.
   bool password_already_set = 4;
+}
+
+// ============================================================================
+// Get Platform Roles
+// ============================================================================
+
+message GetPlatformRolesRequest {
+  string keycloak_user_id = 1;
+}
+
+// Failures are reported through the gRPC status, never in the response: a
+// caller that gets no answer refuses the gesture, never lets it pass. An
+// account Keycloak does not know is NOT_FOUND.
+message GetPlatformRolesResponse {
+  // The platform roles the account holds, composites resolved, such as
+  // SUPER_ADMIN or SUPPORT. Open: any value is a platform role, even one the
+  // caller does not know.
+  repeated string platform_roles = 1;
+  // Whether the account holds a role of Keycloak's realm-management client,
+  // which administers the realm and counts as a platform role.
+  bool realm_admin = 2;
 }
