@@ -19,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Applies the surface of the operation a token-bearing request reaches. Registered right after Spring
@@ -50,6 +51,7 @@ public class SurfaceAuthorizationFilter extends OncePerRequestFilter {
         this.mode = mode;
         this.events = events;
         this.meterRegistry = meterRegistry;
+        registerPlatformRefusals();
     }
 
     @Override
@@ -98,12 +100,30 @@ public class SurfaceAuthorizationFilter extends OncePerRequestFilter {
         if (meterRegistry == null) {
             return;
         }
-        Counter.builder(REFUSED_METRIC)
+        refusals(surface, caller).increment();
+    }
+
+    // At zero from startup for the platform duties this module serves: Prometheus' increase() cannot see the
+    // increment that creates a series, and on these operations the first refusal is the one an alert must catch.
+    private void registerPlatformRefusals() {
+        if (meterRegistry == null) {
+            return;
+        }
+        for (Surface surface : Surface.values()) {
+            if (surface.platform() && surfaces.count(surface) > 0) {
+                for (String caller : List.of(CONSOLE_CALLER, MODERATION_CALLER, OTHER_CALLER)) {
+                    refusals(surface, caller);
+                }
+            }
+        }
+    }
+
+    private Counter refusals(Surface surface, String caller) {
+        return Counter.builder(REFUSED_METRIC)
                 .description("Token-bearing requests refused by the operation's surface (counted in log-only too)")
                 .tag("surface", surface.tag())
                 .tag("caller", caller)
                 .tag("mode", mode.tag())
-                .register(meterRegistry)
-                .increment();
+                .register(meterRegistry);
     }
 }

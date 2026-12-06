@@ -203,8 +203,11 @@ another surface.
 | `ecclesiaflow.security.surface.operating-clients` | the three above | the `azp` values confined to `platform` operations; an emptied list keeps the default |
 
 Metrics: `surface_mode{mode}` (1 for the mode in force) and
-`ef_surface_refused_total{surface,caller,mode}`. No `ecclesiaflow.*` property turns the rule off; a
-module that must not run it excludes the auto-configuration.
+`ef_surface_refused_total{surface,caller,mode}`: `surface` is `member`, `console`, `platform`,
+`platform-billing`, `platform-support` or `platform-administration`, `caller` is `console`, `moderation` or
+`other`. The series of each platform duty the module's contract declares are at 0 from startup, one per caller,
+so `increase()` sees the first refusal; the others appear at their first refusal. No `ecclesiaflow.*` property
+turns the rule off; a module that must not run it excludes the auto-configuration.
 
 ## Idempotent creations (OpenAPI `x-ef-idempotency`)
 
@@ -1040,6 +1043,7 @@ event id or account.
 | `EmailTemplateType` 29 and 30 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
 | `http.server.requests` gains a `client` tag ([HTTP request metrics](#http-request-metrics)) | Each series of the module splits by calling application; a query that sums by `module` reads the same totals | None; a query that matched a series by all its labels adds `client` or sums it away |
 | `http.server.requests` gains six latency buckets | Seven `_bucket` series per tag combination on the scrape | None; a module that sets `management.metrics.distribution.slo.http.server.requests` keeps its own boundaries |
+| `ef_surface_refused_total` of each platform duty the contract declares is at 0 from startup | Three series per duty on the scrape before any refusal | None |
 
 The notices of the back-office's team screen (ARCHITECTURE-BACK-OFFICE.md §2), platform notices outside any
 church's quota, like 22.

@@ -4,6 +4,8 @@ import com.ecclesiaflow.platform.contract.ApiContract;
 import com.ecclesiaflow.platform.contract.ContractOperation;
 import com.ecclesiaflow.platform.security.surface.events.SurfaceAuthorizationEvents;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.prometheusmetrics.PrometheusConfig;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -161,6 +163,75 @@ class SurfaceAuthorizationFilterTest {
 
             assertThatThrownBy(() -> uncounted.doFilter(request("GET", "/members"), response, chain))
                     .isInstanceOf(AccessDeniedException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("platform refusal series")
+    class PlatformRefusalSeries {
+
+        @Test
+        @DisplayName("are at zero from startup for each platform duty the contract declares, and only those")
+        void zeroFromStartup() {
+            filter(SurfaceMode.ENFORCE);
+
+            assertThat(meters.find("ef.surface.refused").counters())
+                    .hasSize(3)
+                    .allSatisfy(counter -> {
+                        assertThat(counter.getId().getTag("surface")).isEqualTo("platform-support");
+                        assertThat(counter.getId().getTag("mode")).isEqualTo("enforce");
+                        assertThat(counter.count()).isZero();
+                    })
+                    .extracting(counter -> counter.getId().getTag("caller"))
+                    .containsExactlyInAnyOrder("console", "moderation", "other");
+        }
+
+        @Test
+        @DisplayName("carry the mode in force")
+        void modeInForce() {
+            filter(SurfaceMode.LOG_ONLY);
+
+            assertThat(meters.find("ef.surface.refused").counters())
+                    .hasSize(3)
+                    .allSatisfy(counter -> assertThat(counter.getId().getTag("mode")).isEqualTo("log-only"));
+        }
+
+        @Test
+        @DisplayName("count a refusal on the series already scraped at zero")
+        void countedOnTheSameSeries() {
+            authenticate("ecclesiaflow-backoffice", Surface.BACKOFFICE_ACT);
+            SurfaceAuthorizationFilter filter = filter(SurfaceMode.ENFORCE);
+
+            assertThatThrownBy(() -> filter.doFilter(request("GET", "/backoffice/accounts"), response, chain))
+                    .isInstanceOf(AccessDeniedException.class);
+
+            assertThat(refused("platform-support", "other", "enforce")).isEqualTo(1);
+            assertThat(meters.find("ef.surface.refused").counters()).hasSize(3);
+        }
+
+        @Test
+        @DisplayName("reach Prometheus as ef_surface_refused_total, the series the back-office alert reads")
+        void prometheusName() {
+            PrometheusMeterRegistry prometheus = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+
+            new SurfaceAuthorizationFilter(SURFACES, OPERATING, SurfaceMode.ENFORCE, events, prometheus);
+
+            assertThat(prometheus.scrape().lines().filter(line -> line.startsWith("ef_surface_refused_total{")))
+                    .hasSize(3)
+                    .allSatisfy(line -> assertThat(line)
+                            .contains("surface=\"platform-support\"", "mode=\"enforce\"")
+                            .endsWith(" 0.0"));
+        }
+
+        @Test
+        @DisplayName("are not created for a module without platform operations")
+        void noPlatformOperation() {
+            SurfaceIndex memberOnly = new SurfaceIndex(ApiContract.of(List.of(new ContractOperation("GET",
+                    "/members/me", "Me.Get", false, Map.of(Surface.EXTENSION, "member"), List.of(), "test"))));
+
+            new SurfaceAuthorizationFilter(memberOnly, OPERATING, SurfaceMode.ENFORCE, events, meters);
+
+            assertThat(meters.find("ef.surface.refused").counters()).isEmpty();
         }
     }
 
