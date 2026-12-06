@@ -474,6 +474,38 @@ flags.
 
 A `FilterRegistrationBean<TraceparentFilter>` the module declares replaces the one registered here.
 
+## HTTP request metrics
+
+`PlatformHttpObservationAutoConfiguration` adds to Spring Boot's `http.server.requests` what the back-office's
+pulse reads, on every servlet module, with no code in the module.
+
+**The calling application.** `RequestClientObservationFilter` puts a `client` tag on every request: the short
+name of the Keycloak client the request's access token was issued to (its `azp`), from a closed list in
+`RequestClients`. One series then carries the flow of each application to each module.
+
+| `azp` | `client` |
+|---|---|
+| `ecclesiaflow-frontend` | `web` |
+| `ecclesiaflow-mobile-ios` | `ios` |
+| `ecclesiaflow-mobile-android` | `android` |
+| `ecclesiaflow-backoffice` | `backoffice` |
+| `ecclesiaflow-moderation-cli` | `moderation-cli` |
+| `ecclesiaflow-billing-cli` | `billing-cli` |
+| `ecclesiaflow-auth-backend`, `-members-backend`, `-church-backend`, `-communication-backend`, `-chat-backend`, `-billing-backend` | `auth`, `members`, `church`, `communication`, `chat`, `billing` |
+| any other client, or a token without `azp` | `other` |
+| no authenticated token: a public route, no token, a token the module could not read | `none` |
+
+The tag never holds a value the caller chose, a person, a church or a client id: a new client reads `other` until
+this list names it. The token is the one Spring Security authenticated for the request, read from the request
+attribute its bearer filter saves it in, so a request refused by the chain's authorization or by the operation's
+surface keeps its application.
+
+| Property | Default | Effect |
+|---|---|---|
+| `ecclesiaflow.platform.web.observation.client-tag.enabled` | `true` | `false` removes the tag |
+
+A `RequestClientObservationFilter` bean the module declares replaces the one registered here.
+
 ## Actuator endpoints on the management port
 
 `PlatformManagementSecurityAutoConfiguration` adds the filter chain `managementSecurityFilterChain`,
@@ -977,6 +1009,7 @@ event id or account.
 | Change in 0.6.17 | Effect on a module that adopts nothing | Fix |
 |---|---|---|
 | `EmailTemplateType` 29 and 30 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+| `http.server.requests` gains a `client` tag ([HTTP request metrics](#http-request-metrics)) | Each series of the module splits by calling application; a query that sums by `module` reads the same totals | None; a query that matched a series by all its labels adds `client` or sums it away |
 
 The notices of the back-office's team screen (ARCHITECTURE-BACK-OFFICE.md §2), platform notices outside any
 church's quota, like 22.

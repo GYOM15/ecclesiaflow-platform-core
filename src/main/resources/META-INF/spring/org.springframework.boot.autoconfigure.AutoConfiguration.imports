@@ -26,3 +26,4 @@ com.ecclesiaflow.platform.web.text.autoconfigure.PlatformTextInputGuardAutoConfi
 com.ecclesiaflow.platform.webhooks.autoconfigure.PlatformWebhookBodyLimitAutoConfiguration
 com.ecclesiaflow.platform.webhooks.autoconfigure.PlatformWebhookInboxAutoConfiguration
 com.ecclesiaflow.platform.journal.autoconfigure.PlatformJournalAutoConfiguration
+com.ecclesiaflow.platform.web.observation.autoconfigure.PlatformHttpObservationAutoConfiguration
