@@ -747,6 +747,8 @@ class ContractWireCompatibilityTest {
               28 EMAIL_TEMPLATE_RECURRING_GIFT_CONTINUES
               29 EMAIL_TEMPLATE_PLATFORM_ROLE_GRANTED
               30 EMAIL_TEMPLATE_PLATFORM_ROLE_REVOKED
+              31 EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_GRANTED
+              32 EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_REVOKED
               reserved 1
               reserved 2
             enum ecclesiaflow.email.Priority

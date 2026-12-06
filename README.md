@@ -1040,7 +1040,7 @@ event id or account.
 
 | Change in 0.6.17 | Effect on a module that adopts nothing | Fix |
 |---|---|---|
-| `EmailTemplateType` 29 and 30 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+| `EmailTemplateType` 29 to 32 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
 | `http.server.requests` gains a `client` tag ([HTTP request metrics](#http-request-metrics)) | Each series of the module splits by calling application; a query that sums by `module` reads the same totals | None; a query that matched a series by all its labels adds `client` or sums it away |
 | `http.server.requests` gains six latency buckets | Seven `_bucket` series per tag combination on the scrape | None; a module that sets `management.metrics.distribution.slo.http.server.requests` keeps its own boundaries |
 | `ef_surface_refused_total` of each platform duty the contract declares is at 0 from startup | Three series per duty on the scrape before any refusal | None |
@@ -1052,8 +1052,10 @@ church's quota, like 22.
 |---|---|---|---|
 | 29 | `EMAIL_TEMPLATE_PLATFORM_ROLE_GRANTED` | auth | the account, when a platform role is granted to it |
 | 30 | `EMAIL_TEMPLATE_PLATFORM_ROLE_REVOKED` | auth | the account, when a platform role is withdrawn from it |
+| 31 | `EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_GRANTED` | auth | every other super admin who can sign in, when a platform role is granted to someone |
+| 32 | `EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_REVOKED` | auth | every other super admin who can sign in, when a platform role is withdrawn from someone |
 
-Adopting it: communication ships the FR and EN templates of 29 and 30 before auth sends either, since it refuses a
+Adopting it: communication ships the FR and EN templates of 29 to 32 before auth sends any, since it refuses a
 template type it has no mail for.
 
 ## Upgrading to 0.6.14
