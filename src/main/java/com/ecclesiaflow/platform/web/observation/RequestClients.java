@@ -38,7 +38,6 @@ public final class RequestClients {
     private RequestClients() {
     }
 
-    /** The short name of the client an authenticated access token was issued to, {@link #NONE} without one. */
     public static String of(Authentication authentication) {
         if (!(authentication instanceof JwtAuthenticationToken token) || !token.isAuthenticated()) {
             return NONE;
@@ -46,12 +45,10 @@ public final class RequestClients {
         return ofAzp(token.getToken().getClaimAsString(AZP));
     }
 
-    /** The short name of a client id, {@link #OTHER} for one the list does not name. */
     public static String ofAzp(String azp) {
         return azp == null ? OTHER : NAMES.getOrDefault(azp, OTHER);
     }
 
-    /** Every value the tag can take. */
     public static Set<String> names() {
         Set<String> names = new TreeSet<>(NAMES.values());
         names.add(NONE);
