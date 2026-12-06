@@ -954,6 +954,7 @@ class ContractWireCompatibilityTest {
               3 string report_id
               4 string action
               5 string actor_user_id
+              6 string subject_user_id
             file ecclesiaflow/billing/billing_credit_service.proto package ecclesiaflow.billing java_package com.ecclesiaflow.grpc.billing
             service ecclesiaflow.billing.BillingCreditService
               ReserveCredits ecclesiaflow.billing.ReserveCreditsRequest -> ecclesiaflow.billing.ReserveCreditsResponse
