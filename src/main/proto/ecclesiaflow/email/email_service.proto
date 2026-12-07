@@ -71,6 +71,13 @@ enum EmailTemplateType {
   // reaches a mailbox it does not control.
   EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_GRANTED = 31;    // To the other super admins: a platform role was granted to someone
   EMAIL_TEMPLATE_PLATFORM_TEAM_ROLE_REVOKED = 32;    // To the other super admins: a platform role was withdrawn from someone
+  // To the address the account still holds, before the change: a holder who never asked stops it from their inbox,
+  // which a taken session does not control. The link is single-use and only cancels.
+  EMAIL_TEMPLATE_EMAIL_CHANGE_REQUESTED = 33;        // A change of the account's e-mail address was requested
+  // To the other super admins and to the account the change strips: a second super admin must approve it.
+  EMAIL_TEMPLATE_PLATFORM_TEAM_CHANGE_PENDING = 34;  // A super admin's removal awaits a second super admin
+  // To the team member: the everyday account is where church-side rights stay out of reach of the platform account.
+  EMAIL_TEMPLATE_PLATFORM_EVERYDAY_ACCOUNT_SET = 35; // The team member's everyday account was recorded
 }
 
 // Request to send an email
