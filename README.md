@@ -1036,6 +1036,23 @@ event id or account.
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
 
+## Upgrading to 0.6.20
+
+| Change in 0.6.20 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `EmailTemplateType` 33 to 35 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+
+Platform notices outside any church's quota, like 22.
+
+| Value | `EmailTemplateType` | Sent by | To |
+|---|---|---|---|
+| 33 | `EMAIL_TEMPLATE_EMAIL_CHANGE_REQUESTED` | members | the address the account still holds, when a change to another address is requested, with a single-use link that cancels it |
+| 34 | `EMAIL_TEMPLATE_PLATFORM_TEAM_CHANGE_PENDING` | auth | every other super admin who can sign in and the account the change strips, when a super admin's removal awaits a second approval |
+| 35 | `EMAIL_TEMPLATE_PLATFORM_EVERYDAY_ACCOUNT_SET` | auth | the team member, when their everyday account is recorded |
+
+Adopting it: communication ships the FR and EN templates of 33 to 35 before members or auth sends any, since it
+refuses a template type it has no mail for.
+
 ## Upgrading to 0.6.19
 
 | Change in 0.6.19 | Effect on a module that adopts nothing | Fix |
