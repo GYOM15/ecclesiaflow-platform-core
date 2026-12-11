@@ -126,6 +126,11 @@ class SurfaceScopeAuthorizationAutoConfigurationTest {
             return "journal";
         }
 
+        @GetMapping("/module/backoffice/me")
+        String ownAccount() {
+            return "own-account";
+        }
+
         @PostMapping("/module/public/signup")
         String signup() {
             return "signed-up";
@@ -154,6 +159,8 @@ class SurfaceScopeAuthorizationAutoConfigurationTest {
         static final String BILLING_WITHOUT_ROLE = "billing-without-role";
         static final String SUPPORT = "support";
         static final String SUPER_ADMIN = "super-admin";
+        static final String BACKOFFICE_MODERATOR = "backoffice-moderator";
+        static final String BACKOFFICE_BILLING = "backoffice-billing";
         static final String BACKOFFICE_WITHOUT_ROLE = "backoffice-without-role";
         static final String WEB_SUPER_ADMIN = "web-super-admin";
         static final String MODERATION_CLI = "moderation-cli";
@@ -179,6 +186,8 @@ class SurfaceScopeAuthorizationAutoConfigurationTest {
                         Map.of("scope", "ef:billing:operate", "azp", "ecclesiaflow-billing-operations")),
                 Map.entry(SUPPORT, backOffice("SUPPORT")),
                 Map.entry(SUPER_ADMIN, backOffice("SUPER_ADMIN")),
+                Map.entry(BACKOFFICE_MODERATOR, backOffice("PLATFORM_MODERATOR")),
+                Map.entry(BACKOFFICE_BILLING, backOffice("PLATFORM_BILLING")),
                 Map.entry(BACKOFFICE_WITHOUT_ROLE,
                         Map.of("scope", BACKOFFICE_SCOPES, "azp", "ecclesiaflow-backoffice")),
                 Map.entry(WEB_SUPER_ADMIN, Map.of("scope", "openid ef:surface:full", "azp", "ecclesiaflow-web",
@@ -332,6 +341,26 @@ class SurfaceScopeAuthorizationAutoConfigurationTest {
             assertThat(status("GET", "/module/backoffice/journal", Tokens.SUPPORT)).isEqualTo(403);
             assertThat(status("GET", "/module/backoffice/journal", Tokens.BACKOFFICE_WITHOUT_ROLE)).isEqualTo(403);
             assertThat(status("GET", "/module/backoffice/journal", Tokens.MODERATION)).isEqualTo(403);
+        }
+
+        @Test
+        @DisplayName("own-account operations open to the back-office scope with any back-office role, and to nothing else")
+        void ownAccountDuty() throws Exception {
+            for (String token : List.of(Tokens.SUPER_ADMIN, Tokens.SUPPORT, Tokens.BACKOFFICE_MODERATOR)) {
+                assertThat(call("GET", "/module/backoffice/me", token).body()).as(token).isEqualTo("own-account");
+            }
+            for (String token : List.of(Tokens.BACKOFFICE_WITHOUT_ROLE, Tokens.BACKOFFICE_BILLING, Tokens.MODERATION,
+                    Tokens.MODERATION_CLI, Tokens.BILLING_CLI, Tokens.WEB_SUPER_ADMIN, Tokens.WEB, Tokens.MOBILE)) {
+                assertThat(status("GET", "/module/backoffice/me", token)).as(token).isEqualTo(403);
+            }
+            assertThat(refused("platform-own-account", "other", "enforce")).isPositive();
+        }
+
+        @Test
+        @DisplayName("a back-office moderator opens their own account and no support or administration operation")
+        void backOfficeModeratorStaysInItsLane() throws Exception {
+            assertThat(status("GET", "/module/backoffice/accounts", Tokens.BACKOFFICE_MODERATOR)).isEqualTo(403);
+            assertThat(status("GET", "/module/backoffice/journal", Tokens.BACKOFFICE_MODERATOR)).isEqualTo(403);
         }
 
         @Test
