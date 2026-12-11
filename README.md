@@ -177,10 +177,12 @@ reaches to every request authenticated by a token (`JwtAuthenticationToken`):
 | `platform` with `x-ef-platform-duty: billing` | `SCOPE_ef:billing:operate` and `ROLE_PLATFORM_BILLING`; neither moderation's couple nor `ef:surface:full` suffices |
 | `platform` with `x-ef-platform-duty: support` | `SCOPE_ef:backoffice:act` and `ROLE_SUPPORT` or `ROLE_SUPER_ADMIN`; `ef:surface:full` never suffices |
 | `platform` with `x-ef-platform-duty: administration` | `SCOPE_ef:backoffice:act` and `ROLE_SUPER_ADMIN`; neither `ROLE_SUPPORT` nor `ef:surface:full` suffices |
+| `platform` with `x-ef-platform-duty: own-account` | `SCOPE_ef:backoffice:act` and `ROLE_SUPER_ADMIN`, `ROLE_SUPPORT` or `ROLE_PLATFORM_MODERATOR`; neither `ROLE_PLATFORM_BILLING` nor `ef:surface:full` suffices |
 
 `x-ef-platform-duty` names whose operations a `platform` one is: absent or `moderation`, moderators';
 `billing`, billing operators'; `support`, the back-office's support and super admin; `administration`,
-the super admin's alone. No couple opens another duty's operations.
+the super admin's alone; `own-account`, any holder of a back-office role, on their own account only: the
+operation names no account and reads the token's subject. No couple opens another duty's operations.
 
 The operating clients (`ecclesiaflow-backoffice`, `ecclesiaflow-moderation-cli`, `ecclesiaflow-billing-cli` by
 default) reach `platform` operations only: a token whose `azp` names one of them is refused on every `member`,
@@ -194,8 +196,8 @@ technical list (`/ws/**`, `/error`, `/actuator/**`, `/v3/api-docs/**`, `/swagger
 chain and throws `AccessDeniedException`. At startup the module refuses to start when its chain opens,
 to a caller without a token, a route that is neither a `security: []` operation nor technical, or
 closes a `security: []` operation; an `x-ef-surface` other than `member` or `platform` stops it too, and so
-does an `x-ef-platform-duty` other than `moderation`, `billing`, `support` or `administration`, or one beside
-another surface.
+does an `x-ef-platform-duty` other than `moderation`, `billing`, `support`, `administration` or `own-account`, or
+one beside another surface.
 
 | Property | Default | Effect |
 |---|---|---|
@@ -204,7 +206,8 @@ another surface.
 
 Metrics: `surface_mode{mode}` (1 for the mode in force) and
 `ef_surface_refused_total{surface,caller,mode}`: `surface` is `member`, `console`, `platform`,
-`platform-billing`, `platform-support` or `platform-administration`, `caller` is `console`, `moderation` or
+`platform-billing`, `platform-support`, `platform-administration` or `platform-own-account`, `caller` is
+`console`, `moderation` or
 `other`. The series of each platform duty the module's contract declares are at 0 from startup, one per caller,
 so `increase()` sees the first refusal; the others appear at their first refusal. No `ecclesiaflow.*` property
 turns the rule off; a module that must not run it excludes the auto-configuration.
@@ -1035,6 +1038,15 @@ event id or account.
 | Error responses | `PlatformRestExceptionHandler` (lowest precedence, `ApiErrorResponse` with `errorCode`), `GrpcExceptionServerInterceptor`, `ExceptionClassifier` beans for module exceptions | `ecclesiaflow.platform.web.errors.enabled` |
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
+
+## Upgrading to 0.6.21
+
+| Change in 0.6.21 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `Surface.PLATFORM_OWN_ACCOUNT`, read from `x-ef-platform-duty: own-account` | None: no contract carries the value yet; a `switch` over `Surface` with no `default` no longer compiles | Add the case |
+
+Adopting it: auth marks the operations on an operator's own account (`/ecclesiaflow/backoffice/auth/me`) with the
+duty, and the back-office's relay learns the value before it lists them.
 
 ## Upgrading to 0.6.20
 

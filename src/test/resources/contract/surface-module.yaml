@@ -43,6 +43,13 @@ paths:
       x-ef-platform-duty: administration
       responses:
         "200": {description: The module's journal, for the super admin}
+  /module/backoffice/me:
+    get:
+      operationId: BackofficeOwnAccount.Get
+      x-ef-surface: platform
+      x-ef-platform-duty: own-account
+      responses:
+        "200": {description: The operator's own account, for any back-office role}
   /module/public/signup:
     post:
       operationId: Signup.Create

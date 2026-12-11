@@ -19,7 +19,7 @@ class OperatingClientsTest {
             assertThat(List.of(Surface.values())).filteredOn(surface -> clients.admit(azp, surface))
                     .as(azp)
                     .containsExactly(Surface.PLATFORM, Surface.PLATFORM_BILLING, Surface.PLATFORM_SUPPORT,
-                            Surface.PLATFORM_ADMINISTRATION);
+                            Surface.PLATFORM_ADMINISTRATION, Surface.PLATFORM_OWN_ACCOUNT);
         }
     }
 

@@ -72,6 +72,19 @@ public enum Surface {
         public boolean permits(Collection<? extends GrantedAuthority> authorities) {
             return has(authorities, BACKOFFICE_ACT) && has(authorities, SUPER_ADMIN);
         }
+    },
+
+    /**
+     * {@code x-ef-surface: platform} with {@code x-ef-platform-duty: own-account}: the operator's own account, which
+     * the operation names by the token's subject alone. Its scope with any of the back-office's roles, since every
+     * operator has an account to keep, whatever their duty; a billing operator never signs in there.
+     */
+    PLATFORM_OWN_ACCOUNT("platform-own-account") {
+        @Override
+        public boolean permits(Collection<? extends GrantedAuthority> authorities) {
+            return has(authorities, BACKOFFICE_ACT) && (has(authorities, SUPER_ADMIN) || has(authorities, SUPPORT)
+                    || has(authorities, PLATFORM_MODERATOR));
+        }
     };
 
     public static final String EXTENSION = "x-ef-surface";
@@ -90,6 +103,7 @@ public enum Surface {
     private static final String BILLING_DUTY = "billing";
     private static final String SUPPORT_DUTY = "support";
     private static final String ADMINISTRATION_DUTY = "administration";
+    private static final String OWN_ACCOUNT_DUTY = "own-account";
 
     private final String tag;
 
@@ -117,8 +131,9 @@ public enum Surface {
      *                                     {@code platform}, or marks a {@code security: []} operation
      *                                     {@code platform}, which would open moderation to callers without a token;
      *                                     when {@code x-ef-platform-duty} holds anything but {@code moderation},
-     *                                     {@code billing}, {@code support} or {@code administration}, or stands
-     *                                     beside another surface, where it would rule nothing
+     *                                     {@code billing}, {@code support}, {@code administration} or
+     *                                     {@code own-account}, or stands beside another surface, where it would
+     *                                     rule nothing
      */
     public static Surface of(ContractOperation operation) {
         Map<String, Object> extensions = operation.extensions();
@@ -166,8 +181,11 @@ public enum Surface {
         if (ADMINISTRATION_DUTY.equals(duty)) {
             return PLATFORM_ADMINISTRATION;
         }
+        if (OWN_ACCOUNT_DUTY.equals(duty)) {
+            return PLATFORM_OWN_ACCOUNT;
+        }
         throw InvalidApiContractException.invalidExtension(operation, DUTY_EXTENSION, duty,
-                "moderation, billing, support or administration");
+                "moderation, billing, support, administration or own-account");
     }
 
     private static boolean has(Collection<? extends GrantedAuthority> authorities, String expected) {

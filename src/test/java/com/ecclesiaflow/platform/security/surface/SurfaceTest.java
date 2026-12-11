@@ -91,7 +91,7 @@ class SurfaceTest {
         }
 
         @Test
-        @DisplayName("platform with the support or the administration duty is the back-office's")
+        @DisplayName("platform with the support, the administration or the own-account duty is the back-office's")
         void backOfficeDuties() {
             assertThat(Surface.of(operation(false,
                     Map.of(Surface.EXTENSION, "platform", Surface.DUTY_EXTENSION, "support"))))
@@ -99,12 +99,15 @@ class SurfaceTest {
             assertThat(Surface.of(operation(false,
                     Map.of(Surface.EXTENSION, "platform", Surface.DUTY_EXTENSION, "administration"))))
                     .isEqualTo(Surface.PLATFORM_ADMINISTRATION);
+            assertThat(Surface.of(operation(false,
+                    Map.of(Surface.EXTENSION, "platform", Surface.DUTY_EXTENSION, "own-account"))))
+                    .isEqualTo(Surface.PLATFORM_OWN_ACCOUNT);
         }
 
         @Test
         @DisplayName("a back-office duty on a security: [] operation, or beside another surface, stops the module")
         void backOfficeDutiesMisplaced() {
-            for (String duty : List.of("support", "administration")) {
+            for (String duty : List.of("support", "administration", "own-account")) {
                 assertThatThrownBy(() -> Surface.of(operation(true,
                         Map.of(Surface.EXTENSION, "platform", Surface.DUTY_EXTENSION, duty))))
                         .isInstanceOf(InvalidApiContractException.class)
@@ -119,12 +122,13 @@ class SurfaceTest {
         @Test
         @DisplayName("any other duty, a misspelling or null included, stops the module")
         void unknownDuties() {
-            for (Object duty : List.of("Billing", "finance", "Support", "admin", "platform-support", true)) {
+            for (Object duty : List.of("Billing", "finance", "Support", "admin", "platform-support", "own_account",
+                    "Own-account", "platform-own-account", true)) {
                 assertThatThrownBy(() -> Surface.of(operation(false,
                         Map.of(Surface.EXTENSION, "platform", Surface.DUTY_EXTENSION, duty))))
                         .isInstanceOf(InvalidApiContractException.class)
                         .hasMessageContaining("x-ef-platform-duty: " + duty)
-                        .hasMessageContaining("expected moderation, billing, support or administration");
+                        .hasMessageContaining("expected moderation, billing, support, administration or own-account");
             }
             Map<String, Object> extensions = new HashMap<>();
             extensions.put(Surface.EXTENSION, "platform");
@@ -211,6 +215,7 @@ class SurfaceTest {
             assertThat(Surface.CONSOLE.permits(billingOperator)).isFalse();
             assertThat(Surface.PLATFORM_SUPPORT.permits(billingOperator)).isFalse();
             assertThat(Surface.PLATFORM_ADMINISTRATION.permits(billingOperator)).isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(billingOperator)).isFalse();
         }
 
         @Test
@@ -240,6 +245,38 @@ class SurfaceTest {
         }
 
         @Test
+        @DisplayName("own-account needs the back-office scope with any one of the super admin, support or moderator roles")
+        void platformOwnAccount() {
+            for (String role : List.of(Surface.SUPER_ADMIN, Surface.SUPPORT, Surface.PLATFORM_MODERATOR)) {
+                assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities(Surface.BACKOFFICE_ACT, role)))
+                        .as(role).isTrue();
+                assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities(role))).as(role).isFalse();
+            }
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities(Surface.BACKOFFICE_ACT, Surface.MODERATION_ACT)))
+                    .isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities(Surface.BACKOFFICE_ACT,
+                    Surface.BILLING_OPERATOR, "ROLE_USER", "ROLE_CHURCH_ADMIN"))).isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities(Surface.MODERATION_ACT,
+                    Surface.PLATFORM_MODERATOR))).isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities("SCOPE_openid", "ROLE_USER"))).isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities(Surface.SURFACE_FULL, Surface.SUPER_ADMIN,
+                    Surface.SUPPORT, Surface.PLATFORM_MODERATOR))).isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities())).isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(null)).isFalse();
+        }
+
+        @Test
+        @DisplayName("the own-account couple of a moderator opens no support or administration operation")
+        void ownAccountCoupleStaysInItsLane() {
+            List<GrantedAuthority> moderator = authorities(Surface.BACKOFFICE_ACT, Surface.PLATFORM_MODERATOR);
+
+            assertThat(Surface.PLATFORM_SUPPORT.permits(moderator)).isFalse();
+            assertThat(Surface.PLATFORM_ADMINISTRATION.permits(moderator)).isFalse();
+            assertThat(Surface.PLATFORM_BILLING.permits(moderator)).isFalse();
+            assertThat(Surface.CONSOLE.permits(moderator)).isFalse();
+        }
+
+        @Test
         @DisplayName("ef:surface:full replaces neither the back-office scope nor its roles")
         void surfaceFullOpensNoBackOfficeDuty() {
             List<GrantedAuthority> ownerWebToken = authorities(Surface.SURFACE_FULL, Surface.SUPER_ADMIN,
@@ -251,6 +288,9 @@ class SurfaceTest {
                     .isFalse();
             assertThat(Surface.PLATFORM_ADMINISTRATION.permits(authorities(Surface.SURFACE_FULL,
                     Surface.BACKOFFICE_ACT))).isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(ownerWebToken)).isFalse();
+            assertThat(Surface.PLATFORM_OWN_ACCOUNT.permits(authorities(Surface.SURFACE_FULL, Surface.BACKOFFICE_ACT)))
+                    .isFalse();
         }
 
         @Test
@@ -269,7 +309,7 @@ class SurfaceTest {
         void tags() {
             assertThat(List.of(Surface.values())).extracting(Surface::tag)
                     .containsExactly("member", "console", "platform", "platform-billing", "platform-support",
-                            "platform-administration");
+                            "platform-administration", "platform-own-account");
         }
 
         @Test
@@ -277,7 +317,7 @@ class SurfaceTest {
         void platformDuties() {
             assertThat(List.of(Surface.values())).filteredOn(Surface::platform)
                     .containsExactly(Surface.PLATFORM, Surface.PLATFORM_BILLING, Surface.PLATFORM_SUPPORT,
-                            Surface.PLATFORM_ADMINISTRATION);
+                            Surface.PLATFORM_ADMINISTRATION, Surface.PLATFORM_OWN_ACCOUNT);
         }
     }
 }
