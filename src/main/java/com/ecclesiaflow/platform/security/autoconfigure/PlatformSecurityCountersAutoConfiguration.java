@@ -3,6 +3,7 @@ package com.ecclesiaflow.platform.security.autoconfigure;
 import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
 import com.ecclesiaflow.platform.ratelimit.events.RateLimitMetrics;
 import com.ecclesiaflow.platform.security.jwt.events.RestTokenMetrics;
+import com.ecclesiaflow.platform.upload.events.UploadMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -30,5 +31,11 @@ public class PlatformSecurityCountersAutoConfiguration {
     @ConditionalOnMissingBean
     public RestTokenMetrics restTokenMetrics(ObjectProvider<MeterRegistry> registry) {
         return new RestTokenMetrics(registry.getIfUnique());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public UploadMetrics uploadMetrics(ObjectProvider<MeterRegistry> registry) {
+        return new UploadMetrics(registry.getIfUnique());
     }
 }

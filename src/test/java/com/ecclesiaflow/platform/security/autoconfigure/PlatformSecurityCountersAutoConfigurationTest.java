@@ -7,6 +7,9 @@ import com.ecclesiaflow.platform.ratelimit.events.RateLimitMetrics;
 import com.ecclesiaflow.platform.security.jwt.RestTokenRejection;
 import com.ecclesiaflow.platform.security.jwt.events.RestTokenEvents;
 import com.ecclesiaflow.platform.security.jwt.events.RestTokenMetrics;
+import com.ecclesiaflow.platform.upload.UploadRejectedException;
+import com.ecclesiaflow.platform.upload.events.UploadEvents;
+import com.ecclesiaflow.platform.upload.events.UploadMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
@@ -82,6 +85,22 @@ class PlatformSecurityCountersAutoConfigurationTest {
     }
 
     @Test
+    @DisplayName("every upload reason is published at zero, and a rejection published in the context is counted")
+    void uploadRejectionsAreCounted() {
+        runner.run(context -> {
+            MeterRegistry meters = context.getBean(MeterRegistry.class);
+            assertThat(meters.find(UploadMetrics.REJECTED_METRIC).counters())
+                    .hasSize(UploadRejectedException.Reason.values().length)
+                    .allSatisfy(counter -> assertThat(counter.count()).isZero());
+
+            context.publishEvent(new UploadEvents.Rejected(UploadRejectedException.Reason.TOO_MANY_PIXELS));
+
+            assertThat(meters.get(UploadMetrics.REJECTED_METRIC).tag("reason", "too_many_pixels").counter().count())
+                    .isEqualTo(1);
+        });
+    }
+
+    @Test
     @DisplayName("without a meter registry the counters are inert, and a refusal still goes through")
     void noMeterRegistry() {
         new ApplicationContextRunner()
@@ -89,9 +108,11 @@ class PlatformSecurityCountersAutoConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed()
                             .hasSingleBean(RateLimitMetrics.class)
-                            .hasSingleBean(RestTokenMetrics.class);
+                            .hasSingleBean(RestTokenMetrics.class)
+                            .hasSingleBean(UploadMetrics.class);
                     context.publishEvent(new RateLimitEvents.Refused("import"));
                     context.publishEvent(new RestTokenEvents.Rejected(RestTokenRejection.EXPIRED));
+                    context.publishEvent(new UploadEvents.Rejected(UploadRejectedException.Reason.TOO_SMALL));
                 });
     }
 
@@ -103,6 +124,7 @@ class PlatformSecurityCountersAutoConfigurationTest {
                 .withClassLoader(new FilteredClassLoader(MeterRegistry.class))
                 .run(context -> assertThat(context).hasNotFailed()
                         .doesNotHaveBean(RateLimitMetrics.class)
-                        .doesNotHaveBean(RestTokenMetrics.class));
+                        .doesNotHaveBean(RestTokenMetrics.class)
+                        .doesNotHaveBean(UploadMetrics.class));
     }
 }
