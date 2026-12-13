@@ -54,4 +54,28 @@ class RateLimitEventListenerTest {
 
         assertThat(logs.getWarnLogs()).singleElement().asString().contains("no count");
     }
+
+    @Test
+    @DisplayName("a refusal is a DEBUG line naming the rule, which cannot forge a second line")
+    void aRefusalIsADebugLine() {
+        logs.setLogLevelToDebug();
+
+        listener.onRefused(new RateLimitEvents.Refused("pre-auth\nRATE-LIMIT: forged"));
+
+        assertThat(logs.getDebugLogs()).singleElement().asString()
+                .contains("pre-auth")
+                .contains("refused")
+                .doesNotContain("\n");
+        assertThat(logs.getWarnLogs()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a refusal writes nothing above DEBUG")
+    void aRefusalIsQuietAboveDebug() {
+        logs.setLogLevelToInfo();
+
+        listener.onRefused(new RateLimitEvents.Refused("import"));
+
+        assertThat(logs.getLogs()).isEmpty();
+    }
 }

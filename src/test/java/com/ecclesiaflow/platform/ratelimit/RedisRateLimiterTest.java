@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -104,7 +105,69 @@ class RedisRateLimiterTest {
 
             verify(redis).execute(any(RedisScript.class), anyList(), any(Object[].class));
             verifyNoMoreInteractions(redis);
+        }
+    }
+
+    @Nested
+    @DisplayName("the refusal event")
+    class RefusalEvent {
+
+        @Test
+        @DisplayName("a full counter publishes one refusal under the rule's name, and nothing else")
+        void aFullCounterIsPublished() {
+            whenScriptAnswers(RedisRateLimiter.REFUSED);
+
+            limiter.consume(RULE, "church-1");
+
+            verify(events).publishEvent(new RateLimitEvents.Refused("import"));
+            verifyNoMoreInteractions(events);
+        }
+
+        @Test
+        @DisplayName("an admitted call publishes nothing")
+        void anAdmittedCallIsSilent() {
+            whenScriptAnswers(1L);
+
+            limiter.consume(RULE, "church-1");
+
             verifyNoInteractions(events);
+        }
+
+        @Test
+        @DisplayName("a listener that throws still leaves a refusal with its delay, even on a fail-open rule")
+        void aFailingCountStillRefuses() {
+            // Thrown through the interceptor, it would answer 500 instead of 429 and lose the Retry-After.
+            whenScriptAnswers(RedisRateLimiter.REFUSED);
+            doThrow(new IllegalStateException("listener failed"))
+                    .when(events).publishEvent(any(RateLimitEvents.Refused.class));
+
+            RateLimitDecision decision = limiter.consume(RULE, "church-1");
+
+            assertThat(decision.allowed()).isFalse();
+            assertThat(decision.remaining()).isZero();
+            assertThat(decision.retryAfterSeconds()).isBetween(1L, 60L);
+            verify(events).publishEvent(new RateLimitEvents.Refused("import"));
+        }
+
+        @Test
+        @DisplayName("Redis down on a fail-closed rule refuses, but as a blind counter, never as a refusal")
+        void aFailClosedOutageIsNotARefusal() {
+            // A refusal counter that rose with every Redis outage would page for an attack that is not one.
+            whenScriptFails(new RedisConnectionFailureException("down"));
+
+            assertThat(limiter.consume(RULE.failClosed(), "church-1").allowed()).isFalse();
+
+            assertThat(publishedEvent()).isInstanceOf(RateLimitEvents.CounterUnavailable.class);
+        }
+
+        @Test
+        @DisplayName("a null count on a fail-closed rule refuses, but as a blind counter, never as a refusal")
+        void aNullCountIsNotARefusal() {
+            whenScriptAnswers(null);
+
+            assertThat(limiter.consume(RULE.failClosed(), "church-1").allowed()).isFalse();
+
+            assertThat(publishedEvent()).isInstanceOf(RateLimitEvents.CounterUnavailable.class);
         }
     }
 

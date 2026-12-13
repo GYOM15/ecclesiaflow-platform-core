@@ -1,0 +1,27 @@
+package com.ecclesiaflow.platform.security.autoconfigure;
+
+import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
+import com.ecclesiaflow.platform.ratelimit.events.RateLimitMetrics;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.annotation.Bean;
+
+/**
+ * The refusal counters, apart from the features that publish into them: auth refuses before any Redis limiter
+ * exists, and a counter must read zero in a module that never refuses, not be absent. Without a registry bean
+ * each counter is inert rather than missing, so nothing else changes.
+ */
+@AutoConfiguration
+@ConditionalOnClass(name = "io.micrometer.core.instrument.MeterRegistry")
+public class PlatformSecurityCountersAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    public RateLimitMetrics rateLimitMetrics(ObjectProvider<MeterRegistry> registry,
+                                             ObjectProvider<RateLimitRuleRegistry> rules) {
+        return new RateLimitMetrics(registry.getIfUnique(), rules.getIfUnique());
+    }
+}
