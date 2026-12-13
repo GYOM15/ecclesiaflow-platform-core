@@ -465,6 +465,8 @@ class ImageSanitizerTest {
                     UploadRejectedException.Reason.UNREADABLE);
             assertRejected(() -> impatient.sanitize(pngBytes(10, 10, false), fiftyPixels),
                     UploadRejectedException.Reason.TOO_MANY_PIXELS);
+            assertRejected(() -> impatient.sanitize(pngBytes(10, 10, false), ImagePolicy.avatar().withMinShortSide(11)),
+                    UploadRejectedException.Reason.TOO_SMALL);
 
             assertThat(impatient.sanitize(pngBytes(10, 10, false), ImagePolicy.avatar()).contentType())
                     .isEqualTo(MagicBytes.IMAGE_JPEG);
@@ -628,6 +630,22 @@ class ImageSanitizerTest {
             }
         }
 
+        @Test
+        @DisplayName("a WebP at the minimum is decoded; one declaring 1199 x 1600 is refused TOO_SMALL")
+        void webpIsHeldToTheMinimum() throws Exception {
+            SanitizedUpload atMinimum = sanitizer.sanitize(TINY_WEBP, ImagePolicy.avatar().withMinShortSide(8));
+            byte[] declaredTooSmall = withDeclaredSize(TINY_WEBP, 1199, 1600);
+
+            BufferedImage out = decode(atMinimum.data());
+            assertThat(out.getWidth()).isEqualTo(8);
+            assertThat(out.getHeight()).isEqualTo(8);
+            UploadRejectedException ex = catchThrowableOfType(
+                    () -> sanitizer.sanitize(declaredTooSmall, ImagePolicy.contentImage().withMinShortSide(1200)),
+                    UploadRejectedException.class);
+            assertThat(ex).isNotNull();
+            assertThat(ex.getReason()).isEqualTo(UploadRejectedException.Reason.TOO_SMALL);
+        }
+
         private static byte[] withDeclaredSize(byte[] webp, int width, int height) {
             byte[] patched = webp.clone();
             patched[WIDTH_OFFSET] = (byte) (width & 0xFF);
@@ -775,6 +793,123 @@ class ImageSanitizerTest {
                 return "K";
             }
             return r >= g && r >= b ? "R" : g >= b ? "G" : "B";
+        }
+    }
+
+    @Nested
+    @DisplayName("minimum shorter side")
+    class MinimumShortSide {
+
+        private static final int DQT = 0xDB;
+        private static final int SOS = 0xDA;
+
+        private final ImagePolicy atLeast1200 = ImagePolicy.contentImage().withMinShortSide(1200);
+
+        @Test
+        @DisplayName("a 1199 x 1600 photo is refused TOO_SMALL")
+        void onePixelShortIsRefused() throws Exception {
+            assertTooSmall(jpegBytes(1199, 1600), atLeast1200);
+        }
+
+        @Test
+        @DisplayName("a header declaring 1199 x 10 is refused TOO_SMALL before its body is decoded")
+        void refusedFromTheHeaderBeforeAnyDecode() throws Exception {
+            byte[] headerOnly = jpegHeadersWithoutBody(1199, 10);
+
+            UploadRejectedException withoutMinimum = catchThrowableOfType(
+                    () -> sanitizer.sanitize(headerOnly, ImagePolicy.contentImage()), UploadRejectedException.class);
+
+            assertThat(withoutMinimum).as("the body cannot be decoded").isNotNull();
+            assertThat(withoutMinimum.getReason()).isEqualTo(UploadRejectedException.Reason.UNREADABLE);
+            assertTooSmall(headerOnly, atLeast1200);
+        }
+
+        @Test
+        @DisplayName("a 1200 x 1200 photo passes, unresized")
+        void theMinimumItselfPasses() throws Exception {
+            BufferedImage out = decode(sanitizer.sanitize(jpegBytes(1200, 1200), atLeast1200).data());
+
+            assertThat(out.getWidth()).isEqualTo(1200);
+            assertThat(out.getHeight()).isEqualTo(1200);
+        }
+
+        @Test
+        @DisplayName("a PNG at the minimum passes")
+        void pngAtTheMinimumPasses() throws Exception {
+            SanitizedUpload result = sanitizer.sanitize(pngBytes(1200, 1600, false), atLeast1200);
+
+            assertThat(result.contentType()).isEqualTo(MagicBytes.IMAGE_JPEG);
+            BufferedImage out = decode(result.data());
+            assertThat(out.getWidth()).isEqualTo(1200);
+            assertThat(out.getHeight()).isEqualTo(1600);
+        }
+
+        @Test
+        @DisplayName("a photo turned by EXIF is judged on its shorter side, whichever way it is stored")
+        void exifTurnedPhotoIsJudgedOnItsShorterSide() throws Exception {
+            byte[] stored1600x1200 = ExifJpegs.withOrientation(ExifJpegs.quadrants(1600, 1200), 6,
+                    ByteOrder.BIG_ENDIAN);
+            byte[] stored1600x1199 = ExifJpegs.withOrientation(ExifJpegs.quadrants(1600, 1199), 6,
+                    ByteOrder.BIG_ENDIAN);
+
+            BufferedImage out = decode(sanitizer.sanitize(stored1600x1200, atLeast1200).data());
+
+            assertThat(out.getWidth()).isEqualTo(1200);
+            assertThat(out.getHeight()).isEqualTo(1600);
+            assertTooSmall(stored1600x1199, atLeast1200);
+        }
+
+        @Test
+        @DisplayName("without a minimum, a one-pixel image still passes")
+        void noMinimumChangesNothing() throws Exception {
+            BufferedImage out = decode(sanitizer.sanitize(pngBytes(1, 1, false), ImagePolicy.contentImage()).data());
+
+            assertThat(out.getWidth()).isEqualTo(1);
+            assertThat(out.getHeight()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("an image over the pixel cap is refused TOO_MANY_PIXELS even when it is also too small")
+        void thePixelCapComesFirst() throws Exception {
+            ImagePolicy cappedAndDemanding = new ImagePolicy(
+                    2_000_000, Set.of(MagicBytes.IMAGE_PNG), 4L, 512, ImagePolicy.OutputType.JPEG, false, 1200);
+
+            UploadRejectedException ex = catchThrowableOfType(
+                    () -> sanitizer.sanitize(pngBytes(100, 100, false), cappedAndDemanding),
+                    UploadRejectedException.class);
+
+            assertThat(ex).isNotNull();
+            assertThat(ex.getReason()).isEqualTo(UploadRejectedException.Reason.TOO_MANY_PIXELS);
+        }
+
+        private void assertTooSmall(byte[] bytes, ImagePolicy policy) {
+            UploadRejectedException ex = catchThrowableOfType(
+                    () -> sanitizer.sanitize(bytes, policy), UploadRejectedException.class);
+
+            assertThat(ex).isNotNull();
+            assertThat(ex.getReason()).isEqualTo(UploadRejectedException.Reason.TOO_SMALL);
+        }
+
+        /**
+         * A real JPEG's segments up to its scan header, minus its quantization tables: the header reads, the
+         * body cannot be decoded. A merely truncated scan would not do: ImageIO fills the missing rows with grey.
+         */
+        private static byte[] jpegHeadersWithoutBody(int width, int height) throws Exception {
+            byte[] jpeg = jpegBytes(width, height);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            out.write(jpeg, 0, 2);
+            int at = 2;
+            while (true) {
+                int marker = jpeg[at + 1] & 0xFF;
+                int length = ((jpeg[at + 2] & 0xFF) << 8) | (jpeg[at + 3] & 0xFF);
+                if (marker != DQT) {
+                    out.write(jpeg, at, 2 + length);
+                }
+                if (marker == SOS) {
+                    return out.toByteArray();
+                }
+                at += 2 + length;
+            }
         }
     }
 

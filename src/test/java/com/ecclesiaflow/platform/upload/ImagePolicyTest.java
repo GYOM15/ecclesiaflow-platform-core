@@ -1,9 +1,11 @@
 package com.ecclesiaflow.platform.upload;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,6 +41,47 @@ class ImagePolicyTest {
         assertThat(policy.allowedInputTypes()).containsExactly(MagicBytes.IMAGE_JPEG);
         assertThatThrownBy(() -> policy.allowedInputTypes().add(MagicBytes.IMAGE_PNG))
                 .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Nested
+    @DisplayName("minimum shorter side")
+    class MinShortSide {
+
+        @Test
+        @DisplayName("a policy built without a minimum, factories included, has none")
+        void sixArgumentsMeanNoMinimum() {
+            ImagePolicy policy = new ImagePolicy(1, JPEG_ONLY, 1, 1, ImagePolicy.OutputType.JPEG, false);
+
+            assertThat(policy.minShortSide()).isZero();
+            assertThat(policy).isEqualTo(new ImagePolicy(1, JPEG_ONLY, 1, 1, ImagePolicy.OutputType.JPEG, false, 0));
+            assertThat(List.of(ImagePolicy.avatar(), ImagePolicy.contentImage(), ImagePolicy.expenseDocumentImage(),
+                    ImagePolicy.logo()))
+                    .extracting(ImagePolicy::minShortSide)
+                    .containsOnly(0);
+        }
+
+        @Test
+        @DisplayName("a negative minimum is refused, from the constructor and from withMinShortSide")
+        void refusesANegativeMinimum() {
+            assertThatThrownBy(() -> new ImagePolicy(1, JPEG_ONLY, 1, 1, ImagePolicy.OutputType.JPEG, false, -1))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("minShortSide");
+            assertThatThrownBy(() -> ImagePolicy.contentImage().withMinShortSide(-1))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("minShortSide");
+        }
+
+        @Test
+        @DisplayName("withMinShortSide sets the minimum and keeps every other limit")
+        void withMinShortSideKeepsTheRest() {
+            ImagePolicy base = ImagePolicy.logo();
+
+            ImagePolicy raised = base.withMinShortSide(1200);
+
+            assertThat(raised.minShortSide()).isEqualTo(1200);
+            assertThat(raised.withMinShortSide(0)).isEqualTo(base);
+            assertThat(base.minShortSide()).as("the source policy is untouched").isZero();
+        }
     }
 
     @Test

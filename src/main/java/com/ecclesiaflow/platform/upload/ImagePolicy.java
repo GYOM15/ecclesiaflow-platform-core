@@ -6,7 +6,8 @@ import java.util.Set;
 /**
  * Limits for one class of image upload. {@code maxInputPixels} caps the source, read from the header
  * before any decode (WebP is capped lower by {@link ImageSanitizer}); {@code maxDimension} caps the
- * output's longest side; {@code preserveTransparency} only applies to PNG.
+ * output's longest side; {@code preserveTransparency} only applies to PNG; {@code minShortSide} is the
+ * least the source's shorter side may measure, read from the header too, 0 for no minimum.
  */
 public record ImagePolicy(
         long maxBytes,
@@ -14,7 +15,8 @@ public record ImagePolicy(
         long maxInputPixels,
         int maxDimension,
         OutputType outputType,
-        boolean preserveTransparency) {
+        boolean preserveTransparency,
+        int minShortSide) {
 
     public enum OutputType {
         JPEG,
@@ -41,7 +43,27 @@ public record ImagePolicy(
         if (maxDimension <= 0) {
             throw new IllegalArgumentException("maxDimension must be positive");
         }
+        if (minShortSide < 0) {
+            throw new IllegalArgumentException("minShortSide must be zero or positive");
+        }
         allowedInputTypes = Set.copyOf(allowedInputTypes);
+    }
+
+    // Kept so modules built against a policy without a minimum still compile and link.
+    public ImagePolicy(
+            long maxBytes,
+            Set<String> allowedInputTypes,
+            long maxInputPixels,
+            int maxDimension,
+            OutputType outputType,
+            boolean preserveTransparency) {
+        this(maxBytes, allowedInputTypes, maxInputPixels, maxDimension, outputType, preserveTransparency, 0);
+    }
+
+    public ImagePolicy withMinShortSide(int minShortSide) {
+        return new ImagePolicy(
+                maxBytes, allowedInputTypes, maxInputPixels, maxDimension, outputType, preserveTransparency,
+                minShortSide);
     }
 
     public static ImagePolicy avatar() {
