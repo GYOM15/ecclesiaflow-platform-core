@@ -12,8 +12,11 @@ import com.ecclesiaflow.platform.upload.events.UploadEvents;
 import com.ecclesiaflow.platform.upload.events.UploadMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.prometheusmetrics.PrometheusConfig;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.actuate.autoconfigure.metrics.MetricsAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.annotation.ImportCandidates;
@@ -21,6 +24,7 @@ import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,6 +89,25 @@ class PlatformSecurityCountersAutoConfigurationTest {
     }
 
     @Test
+    @DisplayName("the scrape carries ef_security_counters_info at 1 and the three counters under their _total names")
+    void scrapedNames() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        MetricsAutoConfiguration.class, PlatformSecurityCountersAutoConfiguration.class))
+                .withBean(PrometheusMeterRegistry.class, () -> new PrometheusMeterRegistry(PrometheusConfig.DEFAULT))
+                .withBean(RateLimitRuleRegistry.class, () -> RULES)
+                .run(context -> {
+                    List<String> samples = context.getBean(PrometheusMeterRegistry.class).scrape().lines()
+                            .filter(line -> !line.startsWith("#")).toList();
+
+                    assertThat(samples).contains("ef_security_counters_info 1")
+                            .contains("ef_rate_limit_refused_total{rule=\"import\"} 0.0")
+                            .contains("ef_rest_token_rejected_total{reason=\"keys_unavailable\"} 0.0")
+                            .contains("ef_upload_rejected_total{reason=\"too_small\"} 0.0");
+                });
+    }
+
+    @Test
     @DisplayName("every upload reason is published at zero, and a rejection published in the context is counted")
     void uploadRejectionsAreCounted() {
         runner.run(context -> {
@@ -125,6 +148,7 @@ class PlatformSecurityCountersAutoConfigurationTest {
                 .run(context -> assertThat(context).hasNotFailed()
                         .doesNotHaveBean(RateLimitMetrics.class)
                         .doesNotHaveBean(RestTokenMetrics.class)
-                        .doesNotHaveBean(UploadMetrics.class));
+                        .doesNotHaveBean(UploadMetrics.class)
+                        .doesNotHaveBean("securityCountersInfoMeterBinder"));
     }
 }

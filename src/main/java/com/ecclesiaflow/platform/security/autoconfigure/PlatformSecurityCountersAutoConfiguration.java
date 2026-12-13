@@ -4,7 +4,9 @@ import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
 import com.ecclesiaflow.platform.ratelimit.events.RateLimitMetrics;
 import com.ecclesiaflow.platform.security.jwt.events.RestTokenMetrics;
 import com.ecclesiaflow.platform.upload.events.UploadMetrics;
+import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.binder.MeterBinder;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -19,6 +21,17 @@ import org.springframework.context.annotation.Bean;
 @AutoConfiguration
 @ConditionalOnClass(name = "io.micrometer.core.instrument.MeterRegistry")
 public class PlatformSecurityCountersAutoConfiguration {
+
+    /** Exported to Prometheus as {@code ef_security_counters_info}, value 1. */
+    static final String INFO_METRIC = "ef.security.counters.info";
+
+    // A module predating the counters shows no series at all: without this, unmeasured reads like zero refusals.
+    @Bean
+    public MeterBinder securityCountersInfoMeterBinder() {
+        return registry -> Gauge.builder(INFO_METRIC, () -> 1)
+                .description("The module publishes the refusal counters")
+                .register(registry);
+    }
 
     @Bean
     @ConditionalOnMissingBean
