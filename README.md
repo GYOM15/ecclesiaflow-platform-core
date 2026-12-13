@@ -1039,6 +1039,20 @@ event id or account.
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
 
+## Upgrading to 0.6.22
+
+| Change in 0.6.22 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `ImagePolicy.minShortSide`, its last component, set by `withMinShortSide(int)`; the six-argument constructor stays and means no minimum | None: every existing policy keeps no minimum; a record pattern over `ImagePolicy` no longer compiles | Name the seventh component in the pattern |
+| `UploadRejectedException.Reason.TOO_SMALL` | None until a policy sets a minimum; a `switch` over `Reason` with no `default` no longer compiles | Add the case |
+
+`ImageSanitizer` refuses `TOO_SMALL` a source whose shorter side, read from the header, is under the policy's
+minimum: after the pixel cap, before any decode. The stored size is judged, so an EXIF turn changes nothing; a
+negative minimum fails where the policy is declared.
+
+Adopting it: church gives its announcement, event and worship-service images
+`ImagePolicy.contentImage().withMinShortSide(1200)` and answers `TOO_SMALL` with an error code of its contract.
+
 ## Upgrading to 0.6.21
 
 | Change in 0.6.21 | Effect on a module that adopts nothing | Fix |

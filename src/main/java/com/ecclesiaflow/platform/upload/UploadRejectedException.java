@@ -11,7 +11,8 @@ public class UploadRejectedException extends RuntimeException {
         UNSUPPORTED_TYPE,
         TOO_LARGE,
         TOO_MANY_PIXELS,
-        UNREADABLE
+        UNREADABLE,
+        TOO_SMALL
     }
 
     private final Reason reason;

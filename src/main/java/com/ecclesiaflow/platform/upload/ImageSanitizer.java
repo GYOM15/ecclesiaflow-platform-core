@@ -71,8 +71,8 @@ public class ImageSanitizer {
 
     /**
      * Throws {@link UploadRejectedException} for an upload that is too large, of the wrong type, has too
-     * many pixels or cannot be decoded, and {@link ImageDecodeCapacityExceededException} when no decode slot
-     * frees up in time.
+     * many pixels, is smaller than the policy's minimum or cannot be decoded, and
+     * {@link ImageDecodeCapacityExceededException} when no decode slot frees up in time.
      */
     public SanitizedUpload sanitize(byte[] bytes, ImagePolicy policy) {
         if (bytes == null) {
@@ -101,7 +101,8 @@ public class ImageSanitizer {
         // The slot is held until the re-encode: the decoded source stays live until then.
         acquireDecodeSlot();
         try {
-            DecodedImage source = decodeWithinLimits(bytes, maxPixels, policy.maxDimension());
+            DecodedImage source = decodeWithinLimits(
+                    bytes, maxPixels, policy.maxDimension(), policy.minShortSide());
 
             byte[] reencoded = redrawAndEncode(source, orientation, policy);
             String outputType = policy.outputType() == ImagePolicy.OutputType.JPEG
@@ -127,7 +128,7 @@ public class ImageSanitizer {
                 + " image decode slots stayed busy for " + decodeWait.toMillis() + " ms", retryAfterSeconds);
     }
 
-    private DecodedImage decodeWithinLimits(byte[] bytes, long maxPixels, int maxDimension) {
+    private DecodedImage decodeWithinLimits(byte[] bytes, long maxPixels, int maxDimension, int minShortSide) {
         try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
             if (!readers.hasNext()) {
@@ -144,6 +145,13 @@ public class ImageSanitizer {
                     throw new UploadRejectedException(
                             UploadRejectedException.Reason.TOO_MANY_PIXELS,
                             "image declares " + pixels + " pixels, exceeds cap of " + maxPixels);
+                }
+                // The stored size will do: an EXIF quarter turn swaps width and height, never their minimum.
+                int shortSide = Math.min(width, height);
+                if (shortSide < minShortSide) {
+                    throw new UploadRejectedException(
+                            UploadRejectedException.Reason.TOO_SMALL,
+                            "image's shorter side is " + shortSide + " px, under the minimum of " + minShortSide);
                 }
                 int step = subsamplingStep(width, height, maxDimension);
                 ImageReadParam param = reader.getDefaultReadParam();
