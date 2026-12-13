@@ -4,6 +4,9 @@ import com.ecclesiaflow.platform.ratelimit.RateLimitRule;
 import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
 import com.ecclesiaflow.platform.ratelimit.events.RateLimitEvents;
 import com.ecclesiaflow.platform.ratelimit.events.RateLimitMetrics;
+import com.ecclesiaflow.platform.security.jwt.RestTokenRejection;
+import com.ecclesiaflow.platform.security.jwt.events.RestTokenEvents;
+import com.ecclesiaflow.platform.security.jwt.events.RestTokenMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
@@ -63,13 +66,32 @@ class PlatformSecurityCountersAutoConfigurationTest {
     }
 
     @Test
+    @DisplayName("every token reason is published at zero, and a rejection published in the context is counted")
+    void tokenRejectionsAreCounted() {
+        runner.run(context -> {
+            MeterRegistry meters = context.getBean(MeterRegistry.class);
+            assertThat(meters.find(RestTokenMetrics.REJECTED_METRIC).counters())
+                    .hasSize(RestTokenRejection.values().length)
+                    .allSatisfy(counter -> assertThat(counter.count()).isZero());
+
+            context.publishEvent(new RestTokenEvents.Rejected(RestTokenRejection.UNKNOWN_KEY));
+
+            assertThat(meters.get(RestTokenMetrics.REJECTED_METRIC).tag("reason", "unknown_key").counter().count())
+                    .isEqualTo(1);
+        });
+    }
+
+    @Test
     @DisplayName("without a meter registry the counters are inert, and a refusal still goes through")
     void noMeterRegistry() {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(PlatformSecurityCountersAutoConfiguration.class))
                 .run(context -> {
-                    assertThat(context).hasNotFailed().hasSingleBean(RateLimitMetrics.class);
+                    assertThat(context).hasNotFailed()
+                            .hasSingleBean(RateLimitMetrics.class)
+                            .hasSingleBean(RestTokenMetrics.class);
                     context.publishEvent(new RateLimitEvents.Refused("import"));
+                    context.publishEvent(new RestTokenEvents.Rejected(RestTokenRejection.EXPIRED));
                 });
     }
 
@@ -79,6 +101,8 @@ class PlatformSecurityCountersAutoConfigurationTest {
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(PlatformSecurityCountersAutoConfiguration.class))
                 .withClassLoader(new FilteredClassLoader(MeterRegistry.class))
-                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(RateLimitMetrics.class));
+                .run(context -> assertThat(context).hasNotFailed()
+                        .doesNotHaveBean(RateLimitMetrics.class)
+                        .doesNotHaveBean(RestTokenMetrics.class));
     }
 }

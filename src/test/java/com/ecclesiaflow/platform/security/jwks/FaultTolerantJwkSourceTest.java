@@ -388,6 +388,40 @@ class FaultTolerantJwkSourceTest {
     }
 
     @Nested
+    @DisplayName("holds(kid), read after a refusal")
+    class Holds {
+
+        @Test
+        @DisplayName("answers from the set in service, without ever calling Keycloak")
+        void answersFromMemory() throws KeySourceException {
+            keycloak.serve(keyA);
+            keysFor("key-a");
+
+            assertThat(source.holds("key-a")).isTrue();
+            assertThat(source.holds("key-b")).isFalse();
+            assertThat(keycloak.calls()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("holds nothing before a first load, and does not trigger one")
+        void nothingBeforeTheFirstLoad() {
+            keycloak.serve(keyA);
+
+            assertThat(source.holds("key-a")).isFalse();
+            assertThat(keycloak.calls()).isZero();
+        }
+
+        @Test
+        @DisplayName("a token without a kid names no key it could hold")
+        void noKid() throws KeySourceException {
+            keycloak.serve(keyA);
+            keysFor("key-a");
+
+            assertThat(source.holds(null)).isFalse();
+        }
+    }
+
+    @Nested
     @DisplayName("its settings")
     class Settings {
 
