@@ -7,7 +7,7 @@ import java.util.Set;
 /**
  * The only gate for an externally supplied locale (Accept-Language, cookie, body, AMQP header): run it
  * through {@link #parse(String)} or {@link #contains(Locale)} so a hostile value collapses to empty and
- * the caller falls back to {@link PlatformDefaults#LOCALE}. Validation is set membership, not a parser
+ * the caller falls back to {@link DefaultLocale#LOCALE}. Validation is set membership, not a parser
  * exposed to arbitrary input.
  */
 public final class SupportedLocales {

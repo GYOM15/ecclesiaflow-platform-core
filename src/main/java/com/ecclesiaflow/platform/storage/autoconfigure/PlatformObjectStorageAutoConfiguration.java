@@ -1,9 +1,9 @@
 package com.ecclesiaflow.platform.storage.autoconfigure;
 
-import com.ecclesiaflow.platform.storage.FilesystemObjectStorage;
 import com.ecclesiaflow.platform.storage.ObjectStorage;
 import com.ecclesiaflow.platform.storage.ObjectStorageException;
 import com.ecclesiaflow.platform.storage.ObjectStorageProperties;
+import com.ecclesiaflow.platform.storage.filesystem.FilesystemObjectStorage;
 import com.ecclesiaflow.platform.storage.s3.S3ObjectStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;

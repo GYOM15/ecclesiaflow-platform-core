@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.idempotency.autoconfigure;
 
-import com.ecclesiaflow.platform.idempotency.IdempotentCreator;
-import com.ecclesiaflow.platform.idempotency.RecordingTransactionManager;
+import com.ecclesiaflow.platform.idempotency.creation.IdempotentCreator;
+import com.ecclesiaflow.platform.idempotency.creation.RecordingTransactionManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;

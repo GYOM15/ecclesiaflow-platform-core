@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.idempotency.web;
 
 import com.ecclesiaflow.platform.contract.ContractOperation;
-import com.ecclesiaflow.platform.idempotency.IdempotencyKey;
+import com.ecclesiaflow.platform.idempotency.key.IdempotencyKey;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.server.RequestPath;
 import org.springframework.web.context.request.RequestAttributes;

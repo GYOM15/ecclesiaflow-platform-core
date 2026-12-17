@@ -1,5 +1,7 @@
 package com.ecclesiaflow.platform.journal;
 
+import com.ecclesiaflow.platform.journal.entry.JournalEntry;
+
 /**
  * Writes the platform gestures of a module, reads included, in the module's tamper-evident journal. A gesture that
  * cannot be journaled does not happen: the line is written in the gesture's own transaction, so it commits with the

@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.idempotency.web;
 
 import com.ecclesiaflow.platform.contract.ApiContract;
-import com.ecclesiaflow.platform.idempotency.IdempotencyKey;
+import com.ecclesiaflow.platform.idempotency.key.IdempotencyKey;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

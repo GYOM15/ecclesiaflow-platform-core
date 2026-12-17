@@ -1,8 +1,8 @@
 package com.ecclesiaflow.platform.journal.events;
 
-import com.ecclesiaflow.platform.journal.JournalOutcome;
-import com.ecclesiaflow.platform.journal.JournalVerdict;
-import com.ecclesiaflow.platform.journal.JournalVerification;
+import com.ecclesiaflow.platform.journal.entry.JournalOutcome;
+import com.ecclesiaflow.platform.journal.verdict.JournalVerdict;
+import com.ecclesiaflow.platform.journal.verdict.JournalVerification;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,8 +1,8 @@
 package com.ecclesiaflow.platform.storage.autoconfigure;
 
-import com.ecclesiaflow.platform.storage.FilesystemObjectStorage;
 import com.ecclesiaflow.platform.storage.ObjectStorage;
 import com.ecclesiaflow.platform.storage.ObjectStorageException;
+import com.ecclesiaflow.platform.storage.filesystem.FilesystemObjectStorage;
 import com.ecclesiaflow.platform.storage.s3.S3ObjectStorage;
 import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.DisplayName;

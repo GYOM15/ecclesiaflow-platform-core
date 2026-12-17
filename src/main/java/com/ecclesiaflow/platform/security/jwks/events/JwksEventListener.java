@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.security.jwks.events;
 
-import com.ecclesiaflow.platform.logging.LogTextSanitizer;
+import com.ecclesiaflow.platform.redaction.LogTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 

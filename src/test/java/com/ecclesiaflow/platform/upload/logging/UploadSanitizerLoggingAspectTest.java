@@ -1,11 +1,11 @@
 package com.ecclesiaflow.platform.upload.logging;
 
-import com.ecclesiaflow.platform.upload.FilePolicy;
-import com.ecclesiaflow.platform.upload.FileSanitizer;
-import com.ecclesiaflow.platform.upload.ImagePolicy;
-import com.ecclesiaflow.platform.upload.ImageSanitizer;
 import com.ecclesiaflow.platform.upload.SanitizedUpload;
 import com.ecclesiaflow.platform.upload.UploadRejectedException;
+import com.ecclesiaflow.platform.upload.document.DocumentPolicy;
+import com.ecclesiaflow.platform.upload.document.DocumentSanitizer;
+import com.ecclesiaflow.platform.upload.image.ImagePolicy;
+import com.ecclesiaflow.platform.upload.image.ImageSanitizer;
 import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +52,7 @@ class UploadSanitizerLoggingAspectTest {
     void tracesAnAcceptedFile() {
         byte[] csv = "name,email\nAda,ada@example.org\n".getBytes(StandardCharsets.UTF_8);
 
-        advised(new FileSanitizer()).sanitizeFile(csv, FilePolicy.spreadsheetImport());
+        advised(new DocumentSanitizer()).sanitizeFile(csv, DocumentPolicy.spreadsheetImport());
 
         assertThat(logs.getDebugLogs()).singleElement().asString()
                 .isEqualTo("UPLOAD-SANITIZE(file): accepted text/csv (" + csv.length + " bytes)")

@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.journal.events;
 
-import com.ecclesiaflow.platform.journal.JournalVerdict;
+import com.ecclesiaflow.platform.journal.verdict.JournalVerdict;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 

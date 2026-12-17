@@ -1,9 +1,9 @@
 package com.ecclesiaflow.platform.ratelimit.autoconfigure;
 
-import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
-import com.ecclesiaflow.platform.ratelimit.RateLimitSubjectResolver;
-import com.ecclesiaflow.platform.ratelimit.RateLimitedHandlerValidator;
 import com.ecclesiaflow.platform.ratelimit.RateLimiter;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRuleRegistry;
+import com.ecclesiaflow.platform.ratelimit.web.RateLimitSubjectResolver;
+import com.ecclesiaflow.platform.ratelimit.web.RateLimitedHandlerValidator;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;

@@ -17,8 +17,8 @@ public class UploadRejectionAspect {
 
     private final ApplicationEventPublisher events;
 
-    @AfterThrowing(pointcut = "execution(* com.ecclesiaflow.platform.upload.ImageSanitizer.sanitize(..))"
-            + " || execution(* com.ecclesiaflow.platform.upload.FileSanitizer.sanitizeFile(..))",
+    @AfterThrowing(pointcut = "execution(* com.ecclesiaflow.platform.upload.image.ImageSanitizer.sanitize(..))"
+            + " || execution(* com.ecclesiaflow.platform.upload.document.DocumentSanitizer.sanitizeFile(..))",
             throwing = "rejection")
     public void publishRejection(UploadRejectedException rejection) {
         try {

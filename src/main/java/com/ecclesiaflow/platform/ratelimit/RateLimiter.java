@@ -1,5 +1,7 @@
 package com.ecclesiaflow.platform.ratelimit;
 
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRule;
+
 public interface RateLimiter {
 
     /** {@code subject} is a resolved church or user id, never a value the client chose, or the limit is advisory. */

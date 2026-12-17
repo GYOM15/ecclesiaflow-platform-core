@@ -1,15 +1,15 @@
 package com.ecclesiaflow.platform.upload.logging;
 
-import com.ecclesiaflow.platform.upload.FilePolicy;
-import com.ecclesiaflow.platform.upload.FileSanitizer;
-import com.ecclesiaflow.platform.upload.ImageDecodeCapacityExceededException;
-import com.ecclesiaflow.platform.upload.ImagePolicy;
-import com.ecclesiaflow.platform.upload.ImageSanitizer;
-import com.ecclesiaflow.platform.upload.MagicBytes;
 import com.ecclesiaflow.platform.upload.SanitizedUpload;
 import com.ecclesiaflow.platform.upload.UploadRejectedException;
 import com.ecclesiaflow.platform.upload.UploadRejectedException.Reason;
+import com.ecclesiaflow.platform.upload.document.DocumentPolicy;
+import com.ecclesiaflow.platform.upload.document.DocumentSanitizer;
 import com.ecclesiaflow.platform.upload.events.UploadEvents;
+import com.ecclesiaflow.platform.upload.image.ImageDecodeCapacityExceededException;
+import com.ecclesiaflow.platform.upload.image.ImagePolicy;
+import com.ecclesiaflow.platform.upload.image.ImageSanitizer;
+import com.ecclesiaflow.platform.upload.mediatype.MagicBytes;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class UploadRejectionAspectTest {
     class RealSanitizers {
 
         private final ImageSanitizer images = advised(new ImageSanitizer());
-        private final FileSanitizer files = advised(new FileSanitizer());
+        private final DocumentSanitizer files = advised(new DocumentSanitizer());
 
         @Test
         @DisplayName("an image of another type is unsupported_type")
@@ -85,14 +85,14 @@ class UploadRejectionAspectTest {
         @Test
         @DisplayName("a file of a type the policy refuses is unsupported_type")
         void unsupportedFile() throws Exception {
-            assertPublished(() -> files.sanitizeFile(png(4, 4), FilePolicy.spreadsheetImport()),
+            assertPublished(() -> files.sanitizeFile(png(4, 4), DocumentPolicy.spreadsheetImport()),
                     Reason.UNSUPPORTED_TYPE);
         }
 
         @Test
         @DisplayName("a file over the policy's byte cap is too_large")
         void tooLargeFile() {
-            FilePolicy tiny = new FilePolicy(4, Set.of(MagicBytes.TEXT_CSV));
+            DocumentPolicy tiny = new DocumentPolicy(4, Set.of(MagicBytes.TEXT_CSV));
 
             assertPublished(() -> files.sanitizeFile("a,b\n1,2\n".getBytes(StandardCharsets.UTF_8), tiny),
                     Reason.TOO_LARGE);
@@ -102,7 +102,7 @@ class UploadRejectionAspectTest {
         @DisplayName("an accepted upload publishes nothing")
         void accepted() throws Exception {
             images.sanitize(png(40, 30), ImagePolicy.avatar());
-            files.sanitizeFile("a,b\n1,2\n".getBytes(StandardCharsets.UTF_8), FilePolicy.spreadsheetImport());
+            files.sanitizeFile("a,b\n1,2\n".getBytes(StandardCharsets.UTF_8), DocumentPolicy.spreadsheetImport());
 
             verifyNoInteractions(events);
         }
@@ -127,7 +127,7 @@ class UploadRejectionAspectTest {
             assertThat(catchThrowable(() -> advised(new RefusingImageSanitizer(refusal))
                     .sanitize(new byte[1], ImagePolicy.avatar()))).isSameAs(refusal);
             assertThat(catchThrowable(() -> advised(new RefusingFileSanitizer(refusal))
-                    .sanitizeFile(new byte[1], FilePolicy.spreadsheetImport()))).isSameAs(refusal);
+                    .sanitizeFile(new byte[1], DocumentPolicy.spreadsheetImport()))).isSameAs(refusal);
 
             verify(events, times(2)).publishEvent(new UploadEvents.Rejected(reason));
         }
@@ -170,7 +170,7 @@ class UploadRejectionAspectTest {
         }
     }
 
-    static class RefusingFileSanitizer extends FileSanitizer {
+    static class RefusingFileSanitizer extends DocumentSanitizer {
 
         private final RuntimeException refusal;
 
@@ -179,7 +179,7 @@ class UploadRejectionAspectTest {
         }
 
         @Override
-        public SanitizedUpload sanitizeFile(byte[] bytes, FilePolicy policy) {
+        public SanitizedUpload sanitizeFile(byte[] bytes, DocumentPolicy policy) {
             throw refusal;
         }
     }

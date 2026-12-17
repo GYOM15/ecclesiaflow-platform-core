@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.journal.events;
 
-import com.ecclesiaflow.platform.journal.JournalVerdict;
-import com.ecclesiaflow.platform.journal.JournalVerification;
+import com.ecclesiaflow.platform.journal.verdict.JournalVerdict;
+import com.ecclesiaflow.platform.journal.verdict.JournalVerification;
 import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;

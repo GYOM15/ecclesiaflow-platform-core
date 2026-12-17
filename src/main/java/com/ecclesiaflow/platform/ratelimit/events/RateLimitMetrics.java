@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.ratelimit.events;
 
-import com.ecclesiaflow.platform.ratelimit.RateLimitRule;
-import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRule;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRuleRegistry;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.event.EventListener;

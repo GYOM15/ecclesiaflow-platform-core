@@ -1,19 +1,19 @@
 package com.ecclesiaflow.platform.upload.autoconfigure;
 
-import com.ecclesiaflow.platform.security.autoconfigure.PlatformSecurityCountersAutoConfiguration;
-import com.ecclesiaflow.platform.upload.FilePolicy;
-import com.ecclesiaflow.platform.upload.FileSanitizer;
-import com.ecclesiaflow.platform.upload.GatedImageDecoder;
-import com.ecclesiaflow.platform.upload.ImageDecodeCapacityExceededException;
-import com.ecclesiaflow.platform.upload.ImagePolicy;
-import com.ecclesiaflow.platform.upload.ImageSanitizer;
-import com.ecclesiaflow.platform.upload.MagicBytes;
+import com.ecclesiaflow.platform.ratelimit.autoconfigure.PlatformSecurityCountersAutoConfiguration;
 import com.ecclesiaflow.platform.upload.SanitizedUpload;
 import com.ecclesiaflow.platform.upload.UploadProperties;
 import com.ecclesiaflow.platform.upload.UploadRejectedException;
+import com.ecclesiaflow.platform.upload.document.DocumentPolicy;
+import com.ecclesiaflow.platform.upload.document.DocumentSanitizer;
 import com.ecclesiaflow.platform.upload.events.UploadMetrics;
+import com.ecclesiaflow.platform.upload.image.GatedImageDecoder;
+import com.ecclesiaflow.platform.upload.image.ImageDecodeCapacityExceededException;
+import com.ecclesiaflow.platform.upload.image.ImagePolicy;
+import com.ecclesiaflow.platform.upload.image.ImageSanitizer;
 import com.ecclesiaflow.platform.upload.logging.UploadRejectionAspect;
 import com.ecclesiaflow.platform.upload.logging.UploadSanitizerLoggingAspect;
+import com.ecclesiaflow.platform.upload.mediatype.MagicBytes;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import nl.altindag.log.LogCaptor;
@@ -59,8 +59,8 @@ class PlatformUploadSanitizerAutoConfigurationTest {
             runner.run(context -> {
                 assertThat(context).hasSingleBean(UploadSanitizerLoggingAspect.class);
                 assertThat(AopUtils.isAopProxy(context.getBean(ImageSanitizer.class))).isTrue();
-                context.getBean(FileSanitizer.class).sanitizeFile(
-                        "a,b\n1,2\n".getBytes(StandardCharsets.UTF_8), FilePolicy.spreadsheetImport());
+                context.getBean(DocumentSanitizer.class).sanitizeFile(
+                        "a,b\n1,2\n".getBytes(StandardCharsets.UTF_8), DocumentPolicy.spreadsheetImport());
             });
 
             assertThat(logs.getDebugLogs()).singleElement().asString()
@@ -74,7 +74,7 @@ class PlatformUploadSanitizerAutoConfigurationTest {
         runner.withPropertyValues("ecclesiaflow.platform.upload.logging.enabled=false")
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(UploadSanitizerLoggingAspect.class);
-                    assertThat(context).hasSingleBean(ImageSanitizer.class).hasSingleBean(FileSanitizer.class)
+                    assertThat(context).hasSingleBean(ImageSanitizer.class).hasSingleBean(DocumentSanitizer.class)
                             .hasSingleBean(UploadRejectionAspect.class);
                     assertThat(AopUtils.isAopProxy(context.getBean(ImageSanitizer.class))).isTrue();
                 });
@@ -90,8 +90,8 @@ class PlatformUploadSanitizerAutoConfigurationTest {
                     byte[] text = "not an image".getBytes(StandardCharsets.UTF_8);
                     assertThatThrownBy(() -> context.getBean(ImageSanitizer.class).sanitize(text, ImagePolicy.avatar()))
                             .isInstanceOf(UploadRejectedException.class);
-                    assertThatThrownBy(() -> context.getBean(FileSanitizer.class)
-                            .sanitizeFile(text, new FilePolicy(4, Set.of(MagicBytes.TEXT_CSV))))
+                    assertThatThrownBy(() -> context.getBean(DocumentSanitizer.class)
+                            .sanitizeFile(text, new DocumentPolicy(4, Set.of(MagicBytes.TEXT_CSV))))
                             .isInstanceOf(UploadRejectedException.class);
 
                     MeterRegistry meters = context.getBean(MeterRegistry.class);
@@ -156,7 +156,7 @@ class PlatformUploadSanitizerAutoConfigurationTest {
 
     // As @SpringBootApplication scans: the members module's root package covers the library's.
     @Configuration(proxyBeanMethods = false)
-    @ComponentScan(basePackageClasses = ImageSanitizer.class,
+    @ComponentScan(basePackageClasses = SanitizedUpload.class,
             excludeFilters = @ComponentScan.Filter(type = FilterType.CUSTOM, classes = AutoConfigurationExcludeFilter.class))
     static class ScanningModule {
     }

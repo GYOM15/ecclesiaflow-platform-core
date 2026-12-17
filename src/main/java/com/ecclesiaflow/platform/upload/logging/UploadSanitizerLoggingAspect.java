@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.upload.logging;
 
-import com.ecclesiaflow.platform.upload.MagicBytes;
 import com.ecclesiaflow.platform.upload.SanitizedUpload;
+import com.ecclesiaflow.platform.upload.mediatype.MagicBytes;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.annotation.AfterReturning;
 import org.aspectj.lang.annotation.Aspect;
@@ -17,11 +17,11 @@ import org.aspectj.lang.annotation.Pointcut;
 public class UploadSanitizerLoggingAspect {
 
     @Pointcut("execution(com.ecclesiaflow.platform.upload.SanitizedUpload "
-            + "com.ecclesiaflow.platform.upload.ImageSanitizer.sanitize(byte[], ..)) && args(input, ..)")
+            + "com.ecclesiaflow.platform.upload.image.ImageSanitizer.sanitize(byte[], ..)) && args(input, ..)")
     public void imageSanitized(byte[] input) {}
 
     @Pointcut("execution(com.ecclesiaflow.platform.upload.SanitizedUpload "
-            + "com.ecclesiaflow.platform.upload.FileSanitizer.sanitizeFile(..))")
+            + "com.ecclesiaflow.platform.upload.document.DocumentSanitizer.sanitizeFile(..))")
     public void fileSanitized() {}
 
     @AfterReturning(pointcut = "imageSanitized(input)", returning = "result", argNames = "input,result")

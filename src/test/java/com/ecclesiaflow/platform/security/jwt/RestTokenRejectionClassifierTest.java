@@ -1,6 +1,5 @@
 package com.ecclesiaflow.platform.security.jwt;
 
-import com.ecclesiaflow.platform.security.RestJwtProperties;
 import com.ecclesiaflow.platform.security.jwks.FaultTolerantJwkSource;
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;

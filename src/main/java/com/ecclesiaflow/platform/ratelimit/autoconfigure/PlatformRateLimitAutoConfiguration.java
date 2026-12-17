@@ -1,11 +1,11 @@
 package com.ecclesiaflow.platform.ratelimit.autoconfigure;
 
-import com.ecclesiaflow.platform.ratelimit.RateLimitInterceptor;
-import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
-import com.ecclesiaflow.platform.ratelimit.RateLimitSubjectResolver;
 import com.ecclesiaflow.platform.ratelimit.RateLimiter;
-import com.ecclesiaflow.platform.ratelimit.RedisRateLimiter;
 import com.ecclesiaflow.platform.ratelimit.events.RateLimitEventListener;
+import com.ecclesiaflow.platform.ratelimit.redis.RedisRateLimiter;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRuleRegistry;
+import com.ecclesiaflow.platform.ratelimit.web.RateLimitInterceptor;
+import com.ecclesiaflow.platform.ratelimit.web.RateLimitSubjectResolver;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;

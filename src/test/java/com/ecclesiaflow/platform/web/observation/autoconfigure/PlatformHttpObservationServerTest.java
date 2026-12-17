@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.web.observation.autoconfigure;
 
-import com.ecclesiaflow.platform.security.KeycloakJwtConverter;
+import com.ecclesiaflow.platform.security.jwt.KeycloakJwtConverter;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;

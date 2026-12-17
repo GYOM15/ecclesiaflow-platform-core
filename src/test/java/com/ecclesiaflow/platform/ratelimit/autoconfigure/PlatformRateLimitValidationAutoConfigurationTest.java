@@ -1,10 +1,10 @@
 package com.ecclesiaflow.platform.ratelimit.autoconfigure;
 
-import com.ecclesiaflow.platform.ratelimit.RateLimitRule;
-import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
-import com.ecclesiaflow.platform.ratelimit.RateLimitSubjectResolver;
-import com.ecclesiaflow.platform.ratelimit.RateLimited;
-import com.ecclesiaflow.platform.ratelimit.RateLimitedHandlerValidator;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRule;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRuleRegistry;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimited;
+import com.ecclesiaflow.platform.ratelimit.web.RateLimitSubjectResolver;
+import com.ecclesiaflow.platform.ratelimit.web.RateLimitedHandlerValidator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfiguration;

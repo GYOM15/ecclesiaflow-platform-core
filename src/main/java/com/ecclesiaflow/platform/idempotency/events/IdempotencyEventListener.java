@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.idempotency.events;
 
-import com.ecclesiaflow.platform.logging.PiiMasker;
+import com.ecclesiaflow.platform.redaction.PiiMasker;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 
