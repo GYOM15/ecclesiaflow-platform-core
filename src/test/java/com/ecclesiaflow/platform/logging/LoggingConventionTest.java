@@ -1,5 +1,6 @@
 package com.ecclesiaflow.platform.logging;
 
+import com.ecclesiaflow.platform.architecture.HexagonalArchitectureRules;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aspectj.lang.annotation.Aspect;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +59,7 @@ class LoggingConventionTest {
     }
 
     private static Stream<Class<?>> libraryClasses() throws IOException, URISyntaxException {
-        Path root = Path.of(SecurityMaskingUtils.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path root = Path.of(HexagonalArchitectureRules.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         try (Stream<Path> files = Files.walk(root)) {
             List<Class<?>> classes = files
                     .filter(file -> file.toString().endsWith(".class"))

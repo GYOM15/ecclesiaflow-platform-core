@@ -5,7 +5,7 @@ import com.ecclesiaflow.platform.error.ErrorCategoryResolver;
 import com.ecclesiaflow.platform.idempotency.IdempotencyKeyConflictException;
 import com.ecclesiaflow.platform.idempotency.web.IdempotencyHeaders;
 import com.ecclesiaflow.platform.idempotency.web.InvalidIdempotencyKeyException;
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import com.ecclesiaflow.platform.moderation.ContentRejectedException;
 import com.ecclesiaflow.platform.ratelimit.RateLimitExceededException;
 import com.ecclesiaflow.platform.upload.ImageDecodeCapacityExceededException;
@@ -200,7 +200,7 @@ public abstract class PlatformRestExceptionHandler {
         if (category == ErrorCategory.ALREADY_EXISTS || category == ErrorCategory.ABORTED) {
             // These hide real bugs as easily as lost races, so they stay visible.
             log.warn("HTTP-ERROR: ⚠ {} {} conflicted — {}: {}", request.getMethod(), route(request),
-                    ex.getClass().getSimpleName(), SecurityMaskingUtils.rootMessage(ex));
+                    ex.getClass().getSimpleName(), LogTextSanitizer.rootMessage(ex));
             return respond(status, codeFor(status), messageFor(category), new HttpHeaders(), request);
         }
         return answer(ex, status, codeFor(status), messageFor(category), new HttpHeaders(), request);
@@ -208,7 +208,7 @@ public abstract class PlatformRestExceptionHandler {
 
     private ResponseEntity<ApiErrorResponse> internalError(Exception ex, HttpServletRequest request) {
         log.error("HTTP-ERROR: ❌ {} {} failed — {}: {}", request.getMethod(), route(request),
-                ex.getClass().getSimpleName(), SecurityMaskingUtils.rootMessage(ex), ex);
+                ex.getClass().getSimpleName(), LogTextSanitizer.rootMessage(ex), ex);
         return respond(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR, messageFor(ErrorCategory.INTERNAL),
                 new HttpHeaders(), request);
     }
@@ -240,7 +240,7 @@ public abstract class PlatformRestExceptionHandler {
                                                     String message, HttpHeaders headers, HttpServletRequest request) {
         if (status.is5xxServerError()) {
             log.warn("HTTP-ERROR: ⚠ {} {} answered {} — {}: {}", request.getMethod(), route(request), status.value(),
-                    ex.getClass().getSimpleName(), SecurityMaskingUtils.rootMessage(ex));
+                    ex.getClass().getSimpleName(), LogTextSanitizer.rootMessage(ex));
         } else {
             log.debug("HTTP-ERROR: {} {} answered {} — {}", request.getMethod(), route(request), status.value(),
                     ex.getClass().getSimpleName());

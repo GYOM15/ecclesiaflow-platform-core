@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.rpc.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import io.grpc.Status;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -33,6 +33,6 @@ public class RpcCallFailedListener {
         if (error == null) {
             return "no exception";
         }
-        return error.getClass().getSimpleName() + ": " + SecurityMaskingUtils.rootMessage(error);
+        return error.getClass().getSimpleName() + ": " + LogTextSanitizer.rootMessage(error);
     }
 }

@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.security.surface.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import com.ecclesiaflow.platform.security.surface.SurfaceMode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -47,11 +47,11 @@ public class SurfaceAuthorizationEventListener {
     // A path outside the contract is the caller's text: ids or an address in it are personal data, and
     // control characters would forge log lines.
     private static String maskedPath(String path) {
-        return SecurityMaskingUtils.sanitizeInfra(
-                SecurityMaskingUtils.escapeControlChars(SecurityMaskingUtils.abbreviate(path, MAX_PATH_LENGTH)));
+        return LogTextSanitizer.sanitizeInfra(
+                LogTextSanitizer.escapeControlChars(LogTextSanitizer.abbreviate(path, MAX_PATH_LENGTH)));
     }
 
     private static String clientOf(String azp) {
-        return azp == null ? "<no azp>" : SecurityMaskingUtils.escapeControlChars(azp);
+        return azp == null ? "<no azp>" : LogTextSanitizer.escapeControlChars(azp);
     }
 }

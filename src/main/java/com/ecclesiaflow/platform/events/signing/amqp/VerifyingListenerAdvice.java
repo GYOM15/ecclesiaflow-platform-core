@@ -14,7 +14,7 @@ import org.springframework.amqp.core.Message;
 import java.util.Locale;
 import java.util.Optional;
 
-import static com.ecclesiaflow.platform.logging.SecurityMaskingUtils.escapeControlChars;
+import static com.ecclesiaflow.platform.logging.LogTextSanitizer.escapeControlChars;
 
 /**
  * Consume-side signature check for {@code @RabbitListener} containers: add it to the container

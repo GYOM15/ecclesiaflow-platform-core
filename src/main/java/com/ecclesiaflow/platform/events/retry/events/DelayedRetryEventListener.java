@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.events.retry.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 
@@ -14,13 +14,13 @@ public class DelayedRetryEventListener {
     public void onRetryScheduled(DelayedRetryEvents.RetryScheduled event) {
         log.warn("EVENT-RETRY: ⚠️ Delivery on {} failed, attempt {}/{} in {} through {} - {}",
                 event.queue(), event.attempt(), event.stages(), event.delay(), event.retryQueue(),
-                SecurityMaskingUtils.sanitizeInfra(event.reason()));
+                LogTextSanitizer.sanitizeInfra(event.reason()));
     }
 
     @EventListener
     public void onDeadLettered(DelayedRetryEvents.DeadLettered event) {
         log.error("EVENT-RETRY: ❌ Delivery on {} dead-lettered ({}) after delayed_retries={} - {}",
                 event.queue(), event.cause().name().toLowerCase(Locale.ROOT), event.retries(),
-                SecurityMaskingUtils.sanitizeInfra(event.reason()));
+                LogTextSanitizer.sanitizeInfra(event.reason()));
     }
 }

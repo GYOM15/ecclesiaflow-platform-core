@@ -34,22 +34,13 @@ public class ImageSanitizer {
     /** The WebP decoder holds about 24 bytes per source pixel whatever the subsampling (4 MP: about 90 MB). */
     static final long WEBP_MAX_INPUT_PIXELS = 4_000_000L;
 
-    /**
-     * A WebP at its cap holds about 90 MB, so two decodes would take nearly two thirds of the 288 MB heap of a
-     * 384 MB container; with one CPU per container a second slot adds risk, not throughput.
-     */
-    public static final int DEFAULT_MAX_CONCURRENT_DECODES = 1;
-
-    /** Covers a few large decodes queued ahead and stays well inside the 20 s the web front end allows. */
-    public static final Duration DEFAULT_DECODE_WAIT = Duration.ofSeconds(5);
-
     private final Semaphore decodeSlots;
     private final int maxConcurrentDecodes;
     private final Duration decodeWait;
     private final long retryAfterSeconds;
 
     public ImageSanitizer() {
-        this(DEFAULT_MAX_CONCURRENT_DECODES, DEFAULT_DECODE_WAIT);
+        this(UploadProperties.Image.DEFAULT_MAX_CONCURRENT_DECODES, UploadProperties.Image.DEFAULT_DECODE_WAIT);
     }
 
     /** A zero {@code decodeWait} refuses at once when every slot is busy. */

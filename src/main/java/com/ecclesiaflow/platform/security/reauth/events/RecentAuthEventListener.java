@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.security.reauth.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 
@@ -35,7 +35,7 @@ public class RecentAuthEventListener {
     @EventListener
     public void onConfirmationRequired(RecentAuthEvents.ConfirmationRequired event) {
         String providers = event.linkedProviders().stream()
-                .map(SecurityMaskingUtils::escapeControlChars)
+                .map(LogTextSanitizer::escapeControlChars)
                 .collect(Collectors.joining(", "));
         log.info("REAUTH: ⚠ Account linked to {} — gesture held for a confirmation link, subject={}",
                 providers, event.subject());
@@ -44,7 +44,7 @@ public class RecentAuthEventListener {
     @EventListener
     public void onEmailCodeRequired(RecentAuthEvents.EmailCodeRequired event) {
         String providers = event.linkedProviders().stream()
-                .map(SecurityMaskingUtils::escapeControlChars)
+                .map(LogTextSanitizer::escapeControlChars)
                 .collect(Collectors.joining(", "));
         log.info("REAUTH: ⚠ Account linked to {}, {} — gesture held for an e-mail code, subject={}", providers,
                 event.authenticatorUnknown() ? "authenticator app unknown to auth" : "no authenticator app",
@@ -54,7 +54,7 @@ public class RecentAuthEventListener {
     @EventListener
     public void onSignInMethodsUnavailable(RecentAuthEvents.SignInMethodsUnavailable event) {
         log.warn("REAUTH: ❌ Sign-in methods unreadable, gesture refused (503) — {}: {}, subject={}",
-                event.cause().getClass().getSimpleName(), SecurityMaskingUtils.rootMessage(event.cause()),
+                event.cause().getClass().getSimpleName(), LogTextSanitizer.rootMessage(event.cause()),
                 event.subject());
     }
 }

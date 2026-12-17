@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.rpc.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 
@@ -14,7 +14,7 @@ public class S2sAuthEventListener {
     @EventListener
     public void onOutboundTokenUnavailable(S2sAuthEvents.OutboundTokenUnavailable event) {
         log.warn("S2S-OUT: ❌ Aborting {} — token unavailable ({})",
-                event.fullMethodName(), SecurityMaskingUtils.sanitizeInfra(event.reason()));
+                event.fullMethodName(), LogTextSanitizer.sanitizeInfra(event.reason()));
     }
 
     @EventListener
@@ -26,7 +26,7 @@ public class S2sAuthEventListener {
     @EventListener
     public void onInboundInvalidToken(S2sAuthEvents.InboundInvalidToken event) {
         log.warn("S2S-IN: ❌ Rejected {} — invalid JWT ({})",
-                event.fullMethodName(), SecurityMaskingUtils.sanitizeInfra(event.reason()));
+                event.fullMethodName(), LogTextSanitizer.sanitizeInfra(event.reason()));
     }
 
     @EventListener

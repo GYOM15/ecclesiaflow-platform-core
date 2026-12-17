@@ -2,7 +2,7 @@ package com.ecclesiaflow.platform.rpc.s2s.interceptor;
 import com.ecclesiaflow.platform.rpc.s2s.S2sProperties;
 
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.PiiMasker;
 import com.ecclesiaflow.platform.rpc.events.S2sAuthEvents;
 import io.grpc.Metadata;
 import io.grpc.ServerCall;
@@ -93,7 +93,7 @@ public class S2sAuthServerInterceptor implements ServerInterceptor {
 
         String azp = jwt.getClaimAsString("azp");
         String azpTag = (azp == null || azp.isBlank()) ? UNKNOWN_AZP : azp;
-        String subject = SecurityMaskingUtils.maskId(jwt.getSubject());
+        String subject = PiiMasker.maskId(jwt.getSubject());
 
         // The realm stamps aud on every client, so only the client id separates a service account from a
         // frontend token. Checked before the scopes, whatever the token carries.

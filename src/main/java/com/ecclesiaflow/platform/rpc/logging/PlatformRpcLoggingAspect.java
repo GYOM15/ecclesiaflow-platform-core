@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.rpc.logging;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterReturning;
@@ -28,7 +28,7 @@ public class PlatformRpcLoggingAspect {
     public void logFetchFailure(JoinPoint joinPoint, Throwable exception) {
         log.error("S2S: ❌ Failed to obtain s2s token — {}: {}",
                 exception.getClass().getSimpleName(),
-                SecurityMaskingUtils.sanitizeInfra(exception.getMessage()));
+                LogTextSanitizer.sanitizeInfra(exception.getMessage()));
     }
 
     // A getToken() without a fetch is a cache hit, so hits are not logged.
@@ -36,6 +36,6 @@ public class PlatformRpcLoggingAspect {
     public void logProviderFailure(JoinPoint joinPoint, Throwable exception) {
         // Distinct from the fetch failure: a caller got no token, not only a failed network call.
         log.warn("S2S: ❌ getToken() failed for caller — {}",
-                SecurityMaskingUtils.sanitizeInfra(exception.getMessage()));
+                LogTextSanitizer.sanitizeInfra(exception.getMessage()));
     }
 }

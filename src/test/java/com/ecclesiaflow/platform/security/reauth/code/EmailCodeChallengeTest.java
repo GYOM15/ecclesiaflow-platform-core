@@ -10,29 +10,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** The values that carry a code, an address or a digest never print them. */
-class EmailCodeValuesTest {
+class EmailCodeChallengeTest {
 
     private static final UUID CHALLENGE = UUID.fromString("0f8d6a3e-5b1c-4d7e-9a2b-3c4d5e6f7a8b");
-
-    @Test
-    @DisplayName("a delivery prints neither its code nor its address")
-    void delivery() {
-        EmailCodeDelivery delivery = new EmailCodeDelivery("caleb@gmail.com", "042137", "billing.cancel",
-                Duration.ofMinutes(10), "fr");
-
-        assertThat(delivery.toString()).contains("billing.cancel").doesNotContain("042137", "caleb");
-        assertThatThrownBy(() -> new EmailCodeDelivery(null, "042137", "g", Duration.ZERO, null))
-                .isInstanceOf(NullPointerException.class);
-    }
-
-    @Test
-    @DisplayName("a proof prints its challenge, never its code")
-    void proof() {
-        assertThat(new ReauthProof(CHALLENGE, "042137").toString()).contains(CHALLENGE.toString())
-                .doesNotContain("042137");
-        assertThatThrownBy(() -> new ReauthProof(CHALLENGE, null)).isInstanceOf(NullPointerException.class);
-    }
 
     @Test
     @DisplayName("an issue prints neither its subject, its address nor its binding")

@@ -2,7 +2,7 @@ package com.ecclesiaflow.platform.rpc.error;
 
 import com.ecclesiaflow.platform.error.ErrorCategory;
 import com.ecclesiaflow.platform.error.ErrorCategoryResolver;
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import io.grpc.Status;
 import io.grpc.StatusException;
 import io.grpc.StatusRuntimeException;
@@ -71,7 +71,7 @@ public class GrpcStatusMapper {
     }
 
     private static String sanitizedMessage(Throwable error) {
-        return error.getMessage() == null ? null : SecurityMaskingUtils.sanitizeInfra(error.getMessage());
+        return error.getMessage() == null ? null : LogTextSanitizer.sanitizeInfra(error.getMessage());
     }
 
     private static boolean raisedByPersistence(Throwable error) {

@@ -109,7 +109,7 @@ class PlatformUploadSanitizerAutoConfigurationTest {
     void theDecodeDefaultsApply() {
         runner.run(context -> {
             UploadProperties.Image image = context.getBean(UploadProperties.class).getImage();
-            assertThat(image.getMaxConcurrentDecodes()).isEqualTo(ImageSanitizer.DEFAULT_MAX_CONCURRENT_DECODES);
+            assertThat(image.getMaxConcurrentDecodes()).isEqualTo(UploadProperties.Image.DEFAULT_MAX_CONCURRENT_DECODES);
             assertThat(image.getDecodeWait()).isEqualTo(Duration.ofSeconds(5));
         });
     }

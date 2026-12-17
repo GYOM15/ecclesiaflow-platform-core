@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.webhooks.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.LogTextSanitizer;
 import com.ecclesiaflow.platform.webhooks.NotificationReceipt;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -44,7 +44,7 @@ public class WebhookInboxEventListener {
         log.warn("WEBHOOK-INBOX: ⚠️ Handling failed for notification_id={} type={} (attempt {}/{}), "
                         + "retrying at {} - {}",
                 event.notificationId(), type(event.type()), event.attempts(), event.maxAttempts(),
-                event.nextAttemptAt(), SecurityMaskingUtils.sanitizeInfra(event.reason()));
+                event.nextAttemptAt(), LogTextSanitizer.sanitizeInfra(event.reason()));
     }
 
     @EventListener
@@ -52,13 +52,13 @@ public class WebhookInboxEventListener {
         log.error("WEBHOOK-INBOX: ❌ Parked notification_id={} type={} after {} attempts - {}. "
                         + "It is not handled until replayed.",
                 event.notificationId(), type(event.type()), event.attempts(),
-                SecurityMaskingUtils.sanitizeInfra(event.reason()));
+                LogTextSanitizer.sanitizeInfra(event.reason()));
     }
 
     @EventListener
     public void onProcessingCycleFailed(WebhookInboxEvents.ProcessingCycleFailed event) {
         log.error("WEBHOOK-INBOX: ❌ Processing run failed, next run retries - {}",
-                SecurityMaskingUtils.sanitizeInfra(event.reason()));
+                LogTextSanitizer.sanitizeInfra(event.reason()));
     }
 
     @EventListener
@@ -68,6 +68,6 @@ public class WebhookInboxEventListener {
 
     // The type comes from a provider's body: signed, yet never trusted to keep a log line whole.
     private static String type(String type) {
-        return SecurityMaskingUtils.escapeControlChars(type);
+        return LogTextSanitizer.escapeControlChars(type);
     }
 }

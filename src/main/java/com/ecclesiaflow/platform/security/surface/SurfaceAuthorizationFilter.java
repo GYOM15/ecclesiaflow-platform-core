@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.security.surface;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.PiiMasker;
 import com.ecclesiaflow.platform.security.surface.events.SurfaceAuthorizationEvents;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -78,7 +78,7 @@ public class SurfaceAuthorizationFilter extends OncePerRequestFilter {
                 resolution.operation() == null ? null : resolution.operation().label(),
                 resolution.operation() == null ? path : null,
                 resolution.surface(), mode, caller, azp,
-                SecurityMaskingUtils.maskId(token.getToken().getSubject())));
+                PiiMasker.maskId(token.getToken().getSubject())));
         count(resolution.surface(), caller);
         if (mode == SurfaceMode.ENFORCE) {
             throw new AccessDeniedException("The token does not open this operation's surface");

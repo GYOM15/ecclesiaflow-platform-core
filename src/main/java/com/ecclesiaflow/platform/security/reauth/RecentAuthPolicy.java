@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.security.reauth;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.logging.PiiMasker;
 import com.ecclesiaflow.platform.security.reauth.events.RecentAuthEvents;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
@@ -85,10 +85,10 @@ public class RecentAuthPolicy {
         Objects.requireNonNull(linkedAccounts, "linkedAccounts");
         Jwt token = userToken(authentication);
         if (token == null) {
-            throw refuse(ReauthenticationRequiredException.noUserToken(), SecurityMaskingUtils.maskId(null), null,
+            throw refuse(ReauthenticationRequiredException.noUserToken(), PiiMasker.maskId(null), null,
                     maxAge);
         }
-        String subject = SecurityMaskingUtils.maskId(token.getSubject());
+        String subject = PiiMasker.maskId(token.getSubject());
 
         SignInMethods methods = signInMethodsOf(token.getSubject(), subject);
         // auth_time has no fraction of a second, so the limit itself still passes.
