@@ -1,14 +1,21 @@
 package com.ecclesiaflow.platform.upload.autoconfigure;
 
+import com.ecclesiaflow.platform.security.autoconfigure.PlatformSecurityCountersAutoConfiguration;
 import com.ecclesiaflow.platform.upload.FilePolicy;
 import com.ecclesiaflow.platform.upload.FileSanitizer;
 import com.ecclesiaflow.platform.upload.GatedImageDecoder;
 import com.ecclesiaflow.platform.upload.ImageDecodeCapacityExceededException;
 import com.ecclesiaflow.platform.upload.ImagePolicy;
 import com.ecclesiaflow.platform.upload.ImageSanitizer;
+import com.ecclesiaflow.platform.upload.MagicBytes;
 import com.ecclesiaflow.platform.upload.SanitizedUpload;
 import com.ecclesiaflow.platform.upload.UploadProperties;
+import com.ecclesiaflow.platform.upload.UploadRejectedException;
+import com.ecclesiaflow.platform.upload.events.UploadMetrics;
+import com.ecclesiaflow.platform.upload.logging.UploadRejectionAspect;
 import com.ecclesiaflow.platform.upload.logging.UploadSanitizerLoggingAspect;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +31,7 @@ import org.springframework.context.annotation.FilterType;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -61,13 +69,38 @@ class PlatformUploadSanitizerAutoConfigurationTest {
     }
 
     @Test
-    @DisplayName("the logging can be switched off without losing the sanitizers")
+    @DisplayName("the logging can be switched off without losing the sanitizers nor the refusal count")
     void loggingCanBeSwitchedOff() {
         runner.withPropertyValues("ecclesiaflow.platform.upload.logging.enabled=false")
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(UploadSanitizerLoggingAspect.class);
-                    assertThat(context).hasSingleBean(ImageSanitizer.class).hasSingleBean(FileSanitizer.class);
-                    assertThat(AopUtils.isAopProxy(context.getBean(ImageSanitizer.class))).isFalse();
+                    assertThat(context).hasSingleBean(ImageSanitizer.class).hasSingleBean(FileSanitizer.class)
+                            .hasSingleBean(UploadRejectionAspect.class);
+                    assertThat(AopUtils.isAopProxy(context.getBean(ImageSanitizer.class))).isTrue();
+                });
+    }
+
+    @Test
+    @DisplayName("a refused upload reaches ef_upload_rejected_total in a real context, logging off")
+    void refusalsAreCounted() {
+        runner.withConfiguration(AutoConfigurations.of(PlatformSecurityCountersAutoConfiguration.class))
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withPropertyValues("ecclesiaflow.platform.upload.logging.enabled=false")
+                .run(context -> {
+                    byte[] text = "not an image".getBytes(StandardCharsets.UTF_8);
+                    assertThatThrownBy(() -> context.getBean(ImageSanitizer.class).sanitize(text, ImagePolicy.avatar()))
+                            .isInstanceOf(UploadRejectedException.class);
+                    assertThatThrownBy(() -> context.getBean(FileSanitizer.class)
+                            .sanitizeFile(text, new FilePolicy(4, Set.of(MagicBytes.TEXT_CSV))))
+                            .isInstanceOf(UploadRejectedException.class);
+
+                    MeterRegistry meters = context.getBean(MeterRegistry.class);
+                    assertThat(meters.get(UploadMetrics.REJECTED_METRIC).tag("reason", "unsupported_type")
+                            .counter().count()).isEqualTo(1);
+                    assertThat(meters.get(UploadMetrics.REJECTED_METRIC).tag("reason", "too_large")
+                            .counter().count()).isEqualTo(1);
+                    assertThat(meters.get(UploadMetrics.REJECTED_METRIC).tag("reason", "too_small")
+                            .counter().count()).isZero();
                 });
     }
 

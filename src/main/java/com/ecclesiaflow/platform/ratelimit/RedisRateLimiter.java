@@ -52,19 +52,29 @@ public class RedisRateLimiter implements RateLimiter {
         long windowNumber = now / windowSeconds;
         String key = KEY_PREFIX + rule.name() + ':' + subject + ':' + windowNumber;
 
+        Long count;
         try {
             // String arguments: the template's serializer only takes strings.
-            Long count = redis.execute(CONSUME_SCRIPT, List.of(key),
+            count = redis.execute(CONSUME_SCRIPT, List.of(key),
                     String.valueOf(cost), String.valueOf(rule.limit()), String.valueOf(windowSeconds));
-            if (count == null) {
-                return unreadable(rule, null);
-            }
-            if (count == REFUSED) {
-                return RateLimitDecision.refused(rule.limit(), windowSeconds - (now % windowSeconds));
-            }
-            return RateLimitDecision.allowed(rule.limit(), (int) (rule.limit() - count));
         } catch (RuntimeException e) {
             return unreadable(rule, e);
+        }
+        if (count == null) {
+            return unreadable(rule, null);
+        }
+        if (count == REFUSED) {
+            countRefusal(rule);
+            return RateLimitDecision.refused(rule.limit(), windowSeconds - (now % windowSeconds));
+        }
+        return RateLimitDecision.allowed(rule.limit(), (int) (rule.limit() - count));
+    }
+
+    private void countRefusal(RateLimitRule rule) {
+        try {
+            events.publishEvent(new RateLimitEvents.Refused(rule.name()));
+        } catch (RuntimeException countFailure) {
+            // Listeners run on the caller's thread: one that throws would turn the 429 into a 500, Retry-After lost.
         }
     }
 

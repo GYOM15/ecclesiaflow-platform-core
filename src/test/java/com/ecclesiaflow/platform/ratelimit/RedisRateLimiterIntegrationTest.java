@@ -1,5 +1,6 @@
 package com.ecclesiaflow.platform.ratelimit;
 
+import com.ecclesiaflow.platform.ratelimit.events.RateLimitEvents;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,7 +77,7 @@ class RedisRateLimiterIntegrationTest {
         assertThat(last.allowed()).isTrue();
         assertThat(last.remaining()).isZero();
         assertThat(redis.opsForValue().get(key(rule))).isEqualTo("3");
-        assertThat(published).isEmpty();
+        assertThat(published).containsExactly(new RateLimitEvents.Refused(rule.name()));
     }
 
     @Test

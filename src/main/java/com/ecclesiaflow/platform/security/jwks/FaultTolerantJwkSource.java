@@ -76,6 +76,12 @@ public class FaultTolerantJwkSource implements JWKSource<SecurityContext> {
         return matches;
     }
 
+    /** Never reloads: read after a refusal to tell an unknown key from a forged signature, at no cost to Keycloak. */
+    public boolean holds(String kid) {
+        KeySetState current = state;
+        return kid != null && current.loaded() && current.keys().getKeyByKeyId(kid) != null;
+    }
+
     private boolean reloadDue(KeySetState current, Instant now) {
         return !current.loaded()
                 || (!now.isBefore(current.loadedAt().plus(refreshInterval))

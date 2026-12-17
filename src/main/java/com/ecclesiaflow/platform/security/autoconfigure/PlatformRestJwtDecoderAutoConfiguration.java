@@ -3,6 +3,9 @@ package com.ecclesiaflow.platform.security.autoconfigure;
 import com.ecclesiaflow.platform.security.RestJwtProperties;
 import com.ecclesiaflow.platform.security.jwks.FaultTolerantJwkSource;
 import com.ecclesiaflow.platform.security.jwks.events.JwksEventListener;
+import com.ecclesiaflow.platform.security.jwt.RejectionReportingJwtDecoder;
+import com.ecclesiaflow.platform.security.jwt.RestTokenRejectionClassifier;
+import com.ecclesiaflow.platform.security.jwt.events.RestTokenEventListener;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.util.DefaultResourceRetriever;
@@ -43,6 +46,10 @@ import java.util.Map;
  * refuse every signed-in user while the realm lags behind.
  *
  * <p>The keys come from a {@link FaultTolerantJwkSource}, so a Keycloak outage keeps valid tokens decoding.</p>
+ *
+ * <p>Each refused token is published with its reason ({@code ef_rest_token_rejected_total}) by a
+ * {@link RejectionReportingJwtDecoder} around the decoder, which rethrows the decoder's own exception: what is
+ * accepted and refused stays the decoder's alone.</p>
  */
 @AutoConfiguration(before = OAuth2ResourceServerAutoConfiguration.class)
 @EnableConfigurationProperties({RestJwtProperties.class, OAuth2ResourceServerProperties.class})
@@ -55,6 +62,9 @@ public class PlatformRestJwtDecoderAutoConfiguration implements ApplicationEvent
 
     // nimbus's own bound: a key set is a few kilobytes, and an endless body must not fill the heap.
     private static final int JWK_SET_SIZE_LIMIT = 50 * 1024;
+
+    // One constant for the key selector and the classifier, which must refuse the same algorithms.
+    private static final JWSAlgorithm SIGNING_ALGORITHM = JWSAlgorithm.RS256;
 
     private ApplicationEventPublisher events = event -> { };
 
@@ -71,21 +81,30 @@ public class PlatformRestJwtDecoderAutoConfiguration implements ApplicationEvent
         if (!StringUtils.hasText(jwt.getIssuerUri())) {
             throw new IllegalStateException(ISSUER_PROPERTY + " must be set: the REST decoder pins the issuer");
         }
-        FaultTolerantJwkSource keys = jwkSource(jwt.getJwkSetUri(), rest.getJwks(), Clock.systemUTC(), events);
+        Clock clock = Clock.systemUTC();
+        FaultTolerantJwkSource keys = jwkSource(jwt.getJwkSetUri(), rest.getJwks(), clock, events);
         // Spring's builder keeps its header and claim rules; only where the keys come from changes. RS256 is
         // the algorithm the builder pins when none is configured, and the one Keycloak signs access tokens with.
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwt.getJwkSetUri())
                 .jwtProcessorCustomizer(processor -> processor.setJWSKeySelector(
-                        new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, keys)))
+                        new JWSVerificationKeySelector<>(SIGNING_ALGORITHM, keys)))
                 .build();
         decoder.setJwtValidator(restTokenValidator(jwt.getIssuerUri(), rest.getAudience()));
-        return decoder;
+        RestTokenRejectionClassifier rejections = new RestTokenRejectionClassifier(
+                SIGNING_ALGORITHM, keys, jwt.getIssuerUri(), rest.getAudience(), clock);
+        return new RejectionReportingJwtDecoder(decoder, rejections, events);
     }
 
     @Bean
     @ConditionalOnMissingBean
     public JwksEventListener jwksEventListener() {
         return new JwksEventListener();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public RestTokenEventListener restTokenEventListener() {
+        return new RestTokenEventListener();
     }
 
     static FaultTolerantJwkSource jwkSource(String jwkSetUri, RestJwtProperties.Jwks settings, Clock clock,

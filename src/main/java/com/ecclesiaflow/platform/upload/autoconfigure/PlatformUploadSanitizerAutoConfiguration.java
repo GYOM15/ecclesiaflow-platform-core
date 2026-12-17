@@ -3,12 +3,14 @@ package com.ecclesiaflow.platform.upload.autoconfigure;
 import com.ecclesiaflow.platform.upload.FileSanitizer;
 import com.ecclesiaflow.platform.upload.ImageSanitizer;
 import com.ecclesiaflow.platform.upload.UploadProperties;
+import com.ecclesiaflow.platform.upload.logging.UploadRejectionAspect;
 import com.ecclesiaflow.platform.upload.logging.UploadSanitizerLoggingAspect;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 
 /** Gated on ImageIO so the configuration still loads on a runtime stripped of {@code java.desktop}. */
@@ -36,5 +38,12 @@ public class PlatformUploadSanitizerAutoConfiguration {
             havingValue = "true", matchIfMissing = true)
     public UploadSanitizerLoggingAspect uploadSanitizerLoggingAspect() {
         return new UploadSanitizerLoggingAspect();
+    }
+
+    // Not behind the logging switch: turning the DEBUG trace off must not blind ef_upload_rejected_total.
+    @Bean
+    @ConditionalOnMissingBean
+    public UploadRejectionAspect uploadRejectionAspect(ApplicationEventPublisher events) {
+        return new UploadRejectionAspect(events);
     }
 }

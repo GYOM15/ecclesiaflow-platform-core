@@ -1039,6 +1039,30 @@ event id or account.
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
 
+## Upgrading to 0.6.23
+
+| Change in 0.6.23 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| Four refusal series, from `PlatformSecurityCountersAutoConfiguration` | None: they appear on the module's `/actuator/prometheus` with the bump, nothing to configure | — |
+| The `restJwtDecoder` bean is a `RejectionReportingJwtDecoder` around the `NimbusJwtDecoder` | None for a module that injects `JwtDecoder`; one that injects `NimbusJwtDecoder` by its class no longer finds the bean | Inject `JwtDecoder` |
+| `ImageSanitizer` and `FileSanitizer` are advised by `UploadRejectionAspect` even with `ecclesiaflow.platform.upload.logging.enabled=false` | None: each refusal reaches the caller as the same exception | — |
+
+| Series | Labels | Published when |
+|---|---|---|
+| `ef_rate_limit_refused_total` | `rule`: each rule of the module's `RateLimitRuleRegistry` | Redis answered the counter full; never while Redis is down (that is the `CounterUnavailable` WARN) |
+| `ef_rest_token_rejected_total` | `reason`: `expired`, `not_yet_valid`, `signature`, `algorithm`, `unknown_key`, `issuer`, `audience`, `malformed`, `keys_unavailable`, `other` | the platform's REST decoder refused a bearer token |
+| `ef_upload_rejected_total` | `reason`: `unsupported_type`, `too_large`, `too_many_pixels`, `unreadable`, `too_small` | `sanitize` or `sanitizeFile` threw `UploadRejectedException` |
+| `ef_security_counters_info` | none, value 1 | always: it tells a module that carries the counters from one predating them, where no series means unmeasured, not zero |
+
+Every listed label value is published at zero from startup, so `increase()` sees the first refusal; a module without
+a `RateLimitRuleRegistry` has no rate-limit series until it publishes a refusal. No label carries an address, an
+account, a church or a token. `signature` is a key the realm publishes on a signature it never made: a forgery,
+where `unknown_key` is a kid the realm does not publish (a removed key, another realm). The decoder rethrows its own exception, so
+what is accepted and refused, and the status answered, are unchanged; a failure to count never turns a refusal
+into a 500. The counters need a `MeterRegistry` bean, which actuator provides; without one they are inert. A module
+whose REST decoder is not the platform's (its own `JwtDecoder` bean, or `ecclesiaflow.rest.jwt.enabled=false`)
+publishes the token series at zero without measuring it.
+
 ## Upgrading to 0.6.22
 
 | Change in 0.6.22 | Effect on a module that adopts nothing | Fix |
