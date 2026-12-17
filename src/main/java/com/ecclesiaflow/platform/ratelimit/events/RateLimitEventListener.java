@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.ratelimit.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.redaction.LogTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 
@@ -12,7 +12,7 @@ public class RateLimitEventListener {
     public void onCounterUnavailable(RateLimitEvents.CounterUnavailable event) {
         String cause = event.cause() == null
                 ? "Redis returned no count"
-                : event.cause().getClass().getSimpleName() + ": " + SecurityMaskingUtils.rootMessage(event.cause());
+                : event.cause().getClass().getSimpleName() + ": " + LogTextSanitizer.rootMessage(event.cause());
         if (event.failOpen()) {
             log.warn("RATE-LIMIT: ⚠ Rule '{}' not enforced — the counter could not be read ({})",
                     event.ruleName(), cause);
@@ -25,6 +25,6 @@ public class RateLimitEventListener {
     // DEBUG: a flood of refusals would flood the log too; ef_rate_limit_refused_total carries the signal.
     @EventListener
     public void onRefused(RateLimitEvents.Refused event) {
-        log.debug("RATE-LIMIT: Rule '{}' refused a call", SecurityMaskingUtils.escapeControlChars(event.ruleName()));
+        log.debug("RATE-LIMIT: Rule '{}' refused a call", LogTextSanitizer.escapeControlChars(event.ruleName()));
     }
 }

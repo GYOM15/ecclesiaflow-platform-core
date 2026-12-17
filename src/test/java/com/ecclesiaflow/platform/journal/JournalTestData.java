@@ -1,5 +1,8 @@
 package com.ecclesiaflow.platform.journal;
 
+import com.ecclesiaflow.platform.journal.entry.JournalActor;
+import com.ecclesiaflow.platform.journal.entry.JournalEntry;
+import com.ecclesiaflow.platform.journal.integrity.JournalCanonicalForm;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

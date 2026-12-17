@@ -1,9 +1,9 @@
 package com.ecclesiaflow.platform.journal.jdbc;
 
-import com.ecclesiaflow.platform.journal.JournalActor;
-import com.ecclesiaflow.platform.journal.JournalEntry;
 import com.ecclesiaflow.platform.journal.JournalLine;
-import com.ecclesiaflow.platform.journal.JournalOutcome;
+import com.ecclesiaflow.platform.journal.entry.JournalActor;
+import com.ecclesiaflow.platform.journal.entry.JournalEntry;
+import com.ecclesiaflow.platform.journal.entry.JournalOutcome;
 import com.ecclesiaflow.platform.journal.events.JournalEvents;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;

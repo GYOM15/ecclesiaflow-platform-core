@@ -1,8 +1,8 @@
 package com.ecclesiaflow.platform.journal.jdbc;
 
-import com.ecclesiaflow.platform.journal.JournalEntry;
 import com.ecclesiaflow.platform.journal.JournalLine;
 import com.ecclesiaflow.platform.journal.PlatformJournal;
+import com.ecclesiaflow.platform.journal.entry.JournalEntry;
 import com.ecclesiaflow.platform.journal.events.JournalEvents;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;

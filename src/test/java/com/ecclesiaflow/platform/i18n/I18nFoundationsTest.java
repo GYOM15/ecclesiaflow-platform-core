@@ -75,8 +75,8 @@ class I18nFoundationsTest {
         @Test
         void platformDefaultIsFrench() {
             // The fallback locale drives the default rendering of the whole platform.
-            assertThat(PlatformDefaults.LOCALE).isEqualTo(SupportedLocales.FR);
-            assertThat(PlatformDefaults.LOCALE.getLanguage()).isEqualTo("fr");
+            assertThat(DefaultLocale.LOCALE).isEqualTo(SupportedLocales.FR);
+            assertThat(DefaultLocale.LOCALE.getLanguage()).isEqualTo("fr");
         }
     }
 }

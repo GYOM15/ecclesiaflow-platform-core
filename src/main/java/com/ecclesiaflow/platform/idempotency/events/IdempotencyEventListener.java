@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.idempotency.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.redaction.PiiMasker;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 
@@ -15,18 +15,18 @@ public class IdempotencyEventListener {
     public void onReplayed(IdempotencyEvents.Replayed event) {
         if (event.raced()) {
             log.info("IDEMPOTENCY: ✅ {} — concurrent duplicate settled by the unique index, winner replayed "
-                    + "(author={} key={})", event.operation(), SecurityMaskingUtils.maskId(event.author()),
-                    SecurityMaskingUtils.maskId(event.key()));
+                    + "(author={} key={})", event.operation(), PiiMasker.maskId(event.author()),
+                    PiiMasker.maskId(event.key()));
             return;
         }
         log.debug("IDEMPOTENCY: {} replayed (author={} key={})", event.operation(),
-                SecurityMaskingUtils.maskId(event.author()), SecurityMaskingUtils.maskId(event.key()));
+                PiiMasker.maskId(event.author()), PiiMasker.maskId(event.key()));
     }
 
     @EventListener
     public void onConflicted(IdempotencyEvents.Conflicted event) {
         log.warn("IDEMPOTENCY: ⚠ {} refused a key reused for a different request{} (author={} key={})",
                 event.operation(), event.raced() ? " in flight" : "",
-                SecurityMaskingUtils.maskId(event.author()), SecurityMaskingUtils.maskId(event.key()));
+                PiiMasker.maskId(event.author()), PiiMasker.maskId(event.key()));
     }
 }

@@ -1,18 +1,18 @@
 package com.ecclesiaflow.platform.journal.autoconfigure;
 
-import com.ecclesiaflow.platform.journal.JournalIntegrity;
 import com.ecclesiaflow.platform.journal.JournalProperties;
-import com.ecclesiaflow.platform.journal.JournalReader;
 import com.ecclesiaflow.platform.journal.JournalRepository;
-import com.ecclesiaflow.platform.journal.JournalRetention;
 import com.ecclesiaflow.platform.journal.PlatformJournal;
-import com.ecclesiaflow.platform.journal.actuate.JournalHeadEndpoint;
+import com.ecclesiaflow.platform.journal.anchor.JournalHeadEndpoint;
 import com.ecclesiaflow.platform.journal.events.JournalEventListener;
 import com.ecclesiaflow.platform.journal.events.JournalMetrics;
+import com.ecclesiaflow.platform.journal.integrity.JournalIntegrity;
 import com.ecclesiaflow.platform.journal.jdbc.JdbcJournalReader;
 import com.ecclesiaflow.platform.journal.jdbc.JdbcJournalRepository;
 import com.ecclesiaflow.platform.journal.jdbc.JdbcPlatformJournal;
-import com.ecclesiaflow.platform.journal.jdbc.JournalPrivilegeCheck;
+import com.ecclesiaflow.platform.journal.privilege.JournalPrivilegeCheck;
+import com.ecclesiaflow.platform.journal.query.JournalReader;
+import com.ecclesiaflow.platform.journal.retention.JournalRetention;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.ObjectProvider;

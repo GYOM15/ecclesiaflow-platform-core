@@ -1,16 +1,17 @@
 package com.ecclesiaflow.platform.journal.jdbc;
 
-import com.ecclesiaflow.platform.journal.JournalActor;
-import com.ecclesiaflow.platform.journal.JournalEntry;
 import com.ecclesiaflow.platform.journal.JournalHead;
-import com.ecclesiaflow.platform.journal.JournalIntegrity;
 import com.ecclesiaflow.platform.journal.JournalLine;
-import com.ecclesiaflow.platform.journal.JournalPage;
-import com.ecclesiaflow.platform.journal.JournalPosition;
-import com.ecclesiaflow.platform.journal.JournalPrivilegeException;
-import com.ecclesiaflow.platform.journal.JournalQuery;
-import com.ecclesiaflow.platform.journal.JournalRetention;
-import com.ecclesiaflow.platform.journal.JournalVerdict;
+import com.ecclesiaflow.platform.journal.entry.JournalActor;
+import com.ecclesiaflow.platform.journal.entry.JournalEntry;
+import com.ecclesiaflow.platform.journal.integrity.JournalIntegrity;
+import com.ecclesiaflow.platform.journal.integrity.JournalPosition;
+import com.ecclesiaflow.platform.journal.privilege.JournalPrivilegeCheck;
+import com.ecclesiaflow.platform.journal.privilege.JournalPrivilegeException;
+import com.ecclesiaflow.platform.journal.query.JournalPage;
+import com.ecclesiaflow.platform.journal.query.JournalQuery;
+import com.ecclesiaflow.platform.journal.retention.JournalRetention;
+import com.ecclesiaflow.platform.journal.verdict.JournalVerdict;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;

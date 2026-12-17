@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.security.jwks.events;
 
-import com.ecclesiaflow.platform.logging.SecurityMaskingUtils;
+import com.ecclesiaflow.platform.redaction.LogTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 
@@ -25,7 +25,7 @@ public class JwksEventListener {
     @EventListener
     public void onReloadFailed(JwksEvents.ReloadFailed event) {
         String cause = event.cause().getClass().getSimpleName() + ": "
-                + SecurityMaskingUtils.rootMessage(event.cause());
+                + LogTextSanitizer.rootMessage(event.cause());
         if (event.servingLastKnown()) {
             log.warn("JWKS: ⚠ {} reload failed, the last key set still serves (outage {} s) — {}",
                     label(event.trigger()), event.outage().toSeconds(), cause);

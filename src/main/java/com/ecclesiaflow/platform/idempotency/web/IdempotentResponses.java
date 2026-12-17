@@ -1,6 +1,6 @@
 package com.ecclesiaflow.platform.idempotency.web;
 
-import com.ecclesiaflow.platform.idempotency.CreationOutcome;
+import com.ecclesiaflow.platform.idempotency.creation.CreationOutcome;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;

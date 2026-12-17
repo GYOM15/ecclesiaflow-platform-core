@@ -11,10 +11,10 @@ Shared platform library for EcclesiaFlow backend modules. Main concerns:
    a Spring `JwtAuthenticationToken`: `SCOPE_*` from the `scope` claim, `ROLE_*`
    from the `roles` claim, `realm_access` and the roles of the token's own client
    in `resource_access` (`azp`). The principal name is `sub`.
-3. **Logging helpers** — `SecurityMaskingUtils` masks PII (emails, phone
-   numbers, message bodies, JWTs, IDs) and infrastructure details (URLs, hosts,
-   socket addresses) before they reach a log line. `maskAny` redacts any value
-   it does not recognise.
+3. **Log redaction** — `PiiMasker` masks PII (emails, phone numbers, message
+   bodies, JWTs, IDs) before it reaches a log line, and its `maskAny` redacts any
+   value it does not recognise. `LogTextSanitizer` strips infrastructure details
+   (URLs, hosts, socket addresses) and control characters from free text.
 4. **gRPC and domain-event contracts** — the `.proto` files every module speaks,
    compiled once here into messages and gRPC stubs (see
    [Contracts](#grpc-and-domain-event-contracts)).
@@ -29,8 +29,8 @@ Shared platform library for EcclesiaFlow backend modules. Main concerns:
 - **Java**: 21
 - **Spring Boot**: 3.5.5 (auto-configuration via starter pattern)
 - **Renamed in 0.3.0** from `ecclesiaflow-platform-rpc` to reflect the broader
-  scope. Existing `com.ecclesiaflow.platform.rpc.*` packages are unchanged for
-  backward compatibility.
+  scope. Its packages took their current names in 0.7.0 (see
+  [Upgrading to 0.7.0](#upgrading-to-070)).
 
 ## What this gives you
 
@@ -641,7 +641,7 @@ Keycloak sub on `MemberAnonymizedEvent`. A module that keeps addresses only, as 
 sent mail and campaign recipients, gets `MemberContactsErasedEvent` instead, staged in the same
 transaction: the sub, and one digest per address the member held.
 
-`com.ecclesiaflow.platform.events.erasure.RecipientDigest` makes those digests: the SHA-256, in
+`com.ecclesiaflow.platform.messaging.erasure.RecipientDigest` makes those digests: the SHA-256, in
 lowercase hex, of the address as the platform writes it (an email trimmed and lowercased, a phone
 number `+` and its digits). The address never travels in clear, so the event, the outbox row and a
 dead-lettered copy tell nothing to whoever does not already hold the address. A PostgreSQL consumer
@@ -650,7 +650,7 @@ rebuilds the digest of a stored address with
 
 ## Protobuf messages over RabbitMQ
 
-`com.ecclesiaflow.platform.events.amqp.ProtobufMessageConverter` is the broker wire format of every
+`com.ecclesiaflow.platform.messaging.amqp.ProtobufMessageConverter` is the broker wire format of every
 protobuf message: the serialized message as the body, `application/x-protobuf` as the content type,
 and the Java class name on a `__TypeId__` header, which the consumer loads and parses.
 
@@ -926,7 +926,7 @@ eventId, effect)` does it over the module's `ProcessedDomainEventStore`. Watch
 
 The signature proves who sent an event; it hides nothing. A secret an event must carry, such as the
 setup token of `SetupTokenIssuedEvent`, is sealed by
-`com.ecclesiaflow.platform.events.sealing.EventFieldSealer`: AES-256-GCM, a random 12-byte nonce,
+`com.ecclesiaflow.platform.messaging.sealing.EventFieldSealer`: AES-256-GCM, a random 12-byte nonce,
 the event id as associated data. The sealed bytes are the nonce, then the ciphertext and its tag;
 the key id travels in its own field (`sealed_key_id`). A value moved into another event, altered,
 or sealed under a key the consumer does not hold throws `SealedFieldUnreadableException` with its
@@ -1033,11 +1033,116 @@ event id or account.
 | Concern | Entry points | Configuration |
 |---|---|---|
 | Object storage | `ObjectStorage` port; `FilesystemObjectStorage`, `S3ObjectStorage` (Cloudflare R2) | `ecclesiaflow.object-storage.provider` = `filesystem` or `s3`; unset creates no adapter. Under the `prod` profile, `filesystem` requires `filesystem.base-path`. Keys under `s3.private-key-prefixes` (default `member-photos`) are written `Cache-Control: private, no-store` and get no public URL |
-| Uploads | `ImageSanitizer` (real type sniffed, pixel count bounded, every image redrawn), `FileSanitizer` (CSV, XLSX), `TextUploadDecoder` (UTF-8 or Windows-1252) | `ecclesiaflow.platform.upload.image.max-concurrent-decodes`, `ecclesiaflow.platform.upload.image.decode-wait` |
+| Uploads | `ImageSanitizer` (real type sniffed, pixel count bounded, every image redrawn), `DocumentSanitizer` (CSV, XLSX), `TextUploadDecoder` (UTF-8 or Windows-1252) | `ecclesiaflow.platform.upload.image.max-concurrent-decodes`, `ecclesiaflow.platform.upload.image.decode-wait` |
 | Rate limiting | `@RateLimited` on a handler, Redis fixed window, `RateLimitExceededException` | The module supplies `RateLimitRuleRegistry` and `RateLimitSubjectResolver`; startup fails when a `@RateLimited` handler would not be limited. `ecclesiaflow.rate-limit.enabled=false` is for tests without Redis |
 | Error responses | `PlatformRestExceptionHandler` (lowest precedence, `ApiErrorResponse` with `errorCode`), `GrpcExceptionServerInterceptor`, `ExceptionClassifier` beans for module exceptions | `ecclesiaflow.platform.web.errors.enabled` |
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
+
+## Upgrading to 0.7.0
+
+0.7.0 moves the public classes into packages named after what they do and corrects the names that said something else.
+Nothing else changes: no configuration key, bean, message, table nor line on the wire. A module changes its imports and
+the names below, then compiles; a pointcut or an OpenAPI extension that spells a full class name is text, which the
+compiler does not check.
+
+| Renamed in 0.7.0 | Now |
+|---|---|
+| `logging.SecurityMaskingUtils` | `redaction.PiiMasker` for the `mask…` methods and their like; `redaction.LogTextSanitizer` for `rootMessage`, `sanitizeInfra`, `escapeControlChars` and `abbreviate` |
+| `i18n.PlatformDefaults` | `i18n.DefaultLocale` |
+| `upload.FileSanitizer`, `upload.FilePolicy` | `upload.document.DocumentSanitizer`, `upload.document.DocumentPolicy` |
+| `rpc.autoconfigure.PlatformRpcAutoConfiguration` | `rpc.s2s.autoconfigure.PlatformS2sAutoConfiguration` |
+| `rpc.logging.PlatformRpcLoggingAspect` | `rpc.s2s.logging.S2sTokenLoggingAspect` |
+| `security.autoconfigure.PlatformSecurityAutoConfiguration` | `security.jwt.autoconfigure.PlatformJwtConverterAutoConfiguration` |
+
+Packages, all under `com.ecclesiaflow.platform`:
+
+| Before | Now | Classes |
+|---|---|---|
+| `events.amqp` | `messaging.amqp` | `ProtobufMessageConverter` |
+| `events.deadletter` | `messaging.deadletter` | `DeadLetterPolicy`, `DeadLetterRoute` |
+| `events.deadletter` | `messaging.deadletter.depth` | `DeadLetterQueueMetrics`, `DeadLetterQueues` |
+| `events.deadletter.autoconfigure` | `messaging.deadletter.depth.autoconfigure` | `PlatformDeadLetterMetricsAutoConfiguration` |
+| `events.dedup` | `messaging.deduplication` | `ExternalEffectDeduplicator`, `ProcessedDomainEventStore` |
+| `events.erasure` | `messaging.erasure` | `RecipientDigest` |
+| `events.outbox` | `messaging.outbox` | `OutboxMessage`, `OutboxProperties`, `OutboxPublisher` |
+| `events.outbox.amqp` | `messaging.outbox.amqp` | `AmqpOutboxMessageMapper`, `RelayTemplateRequirements` |
+| `events.outbox.autoconfigure` | `messaging.outbox.autoconfigure` | `PlatformOutboxAutoConfiguration` |
+| `events.outbox.events` | `messaging.outbox.events` | `OutboxRelayEventListener`, `OutboxRelayEvents`, `OutboxRelayMetrics` |
+| `events.outbox.jdbc` | `messaging.outbox.jdbc` | `HeadersJson`, `JdbcOutboxPublisher`, `JdbcOutboxRepository` |
+| `events.outbox.relay` | `messaging.outbox.relay` | `ClaimedOutboxMessage`, `OutboxRelay`, `OutboxRelayScheduler`, `OutboxRepository`, `OutboxRetryPolicy`, `RelayBatchResult` |
+| `events.retry` | `messaging.retry` | `DelayedRetryProperties`, `DelayedRetryQueue`, `DelayedRetrySchedule`, `DelayedRetryTopology` |
+| `events.retry` | `messaging.retry.hop` | `DelayedRetryStamp`, `RetryHop` |
+| `events.retry.amqp` | `messaging.retry.amqp` | `DelayedRetryMessageRecoverer`, `DelayedRetryPublisher`, `DelayedRetryTopologies`, `DelayedRetryVerifier`, `RetryPublishFailedException` |
+| `events.retry.amqp` | `messaging.retry.depth` | `DelayedRetryQueueMetrics` |
+| `events.retry.autoconfigure` | `messaging.retry.autoconfigure` | `PlatformDelayedRetryAutoConfiguration` |
+| `events.retry.events` | `messaging.retry.events` | `DelayedRetryEventListener`, `DelayedRetryEvents`, `DelayedRetryMetrics` |
+| `events.sealing` | `messaging.sealing` | `EventFieldSealer`, `SealedFieldUnreadableException`, `SealingKeyProperties`, `SealingKeyring` |
+| `events.signing` | `messaging.signing` | `DomainEventSigner`, `DomainEventVerifier`, `EventSigningProperties` |
+| `events.signing.amqp` | `messaging.signing.amqp` | `RedeliveryVerifier`, `SigningMessagePostProcessor`, `VerifyingListenerAdvice` |
+| `events.signing.autoconfigure` | `messaging.signing.autoconfigure` | `PlatformEventSigningAmqpAutoConfiguration`, `PlatformEventSigningAutoConfiguration` |
+| `idempotency` | `idempotency.creation` | `CreationOutcome`, `IdempotencyKeyConflictException`, `IdempotentCreation`, `IdempotentCreator`, `IdempotentRecord` |
+| `idempotency` | `idempotency.key` | `IdempotencyFingerprint`, `IdempotencyKey`, `IdempotencyStamp` |
+| `journal` | `journal.entry` | `InvalidJournalEntryException`, `JournalActor`, `JournalEntry`, `JournalOutcome`, `JournalValues` |
+| `journal` | `journal.integrity` | `JournalCanonicalForm`, `JournalChainWalk`, `JournalIntegrity`, `JournalPosition` |
+| `journal` | `journal.privilege` | `JournalPrivilegeException` |
+| `journal` | `journal.query` | `InvalidJournalQueryException`, `JournalPage`, `JournalQuery`, `JournalReader` |
+| `journal` | `journal.retention` | `JournalRetention` |
+| `journal` | `journal.verdict` | `JournalVerdict`, `JournalVerification` |
+| `journal.actuate` | `journal.anchor` | `JournalHeadEndpoint` |
+| `journal.jdbc` | `journal.privilege` | `JournalPrivilegeCheck` |
+| `logging` | `redaction` | `LogTextSanitizer`, `PiiMasker` |
+| `ratelimit` | `ratelimit.redis` | `RedisRateLimiter` |
+| `ratelimit` | `ratelimit.rule` | `RateLimitRule`, `RateLimitRuleRegistry`, `RateLimitScope`, `RateLimited` |
+| `ratelimit` | `ratelimit.web` | `RateLimitInterceptor`, `RateLimitSubjectResolver`, `RateLimitedHandlerValidator` |
+| `rpc.autoconfigure` | `rpc.s2s.autoconfigure` | `PlatformS2sAutoConfiguration` |
+| `rpc.error` | `error.rpc` | `GrpcExceptionServerInterceptor`, `GrpcStatusMapper` |
+| `rpc.error.autoconfigure` | `error.rpc.autoconfigure` | `PlatformRpcErrorAutoConfiguration` |
+| `rpc.events` | `error.rpc.events` | `RpcCallFailed`, `RpcCallFailedListener` |
+| `rpc.events` | `rpc.s2s.events` | `S2sAuthEventListener`, `S2sAuthEvents` |
+| `rpc.logging` | `rpc.s2s.logging` | `S2sTokenLoggingAspect` |
+| `rpc.s2s.interceptor` | `rpc.s2s.inbound` | `S2sAuthServerInterceptor`, `S2sAzpAllowList`, `S2sJwtDecoder`, `S2sScopeRegistry`, `S2sScopeRequired` |
+| `rpc.s2s.interceptor` | `rpc.s2s.outbound` | `S2sAuthClientInterceptor` |
+| `rpc.s2s.token` | `rpc.s2s.outbound` | `S2sToken`, `S2sTokenCache`, `S2sTokenClient`, `S2sTokenException`, `S2sTokenProvider` |
+| `security` | `security.jwt` | `KeycloakJwtConverter`, `RestJwtProperties` |
+| `security.autoconfigure` | `ratelimit.autoconfigure` | `PlatformSecurityCountersAutoConfiguration` |
+| `security.autoconfigure` | `security.jwt.autoconfigure` | `PlatformJwtConverterAutoConfiguration`, `PlatformRestJwtDecoderAutoConfiguration` |
+| `security.autoconfigure` | `security.management.autoconfigure` | `PlatformManagementSecurityAutoConfiguration` |
+| `security.autoconfigure` | `security.reauth.autoconfigure` | `PlatformRecentAuthAutoConfiguration` |
+| `security.autoconfigure` | `security.reauth.emailcode.autoconfigure` | `PlatformEmailCodeAutoConfiguration` |
+| `security.autoconfigure` | `security.surface.autoconfigure` | `SurfaceScopeAuthorizationAutoConfiguration` |
+| `security.reauth` | `security.reauth.confirmation` | `PendingConfirmation`, `PendingConfirmationIssuer`, `SensitiveAction` |
+| `security.reauth` | `security.reauth.gate` | `RecentAuthAspect`, `RecentAuthGate`, `RecentAuthVerifier` |
+| `security.reauth` | `security.reauth.policy` | `LinkedAccountProof`, `RecentAuthPolicy`, `RecentAuthRequired`, `RecentAuthVerdict` |
+| `security.reauth` | `security.reauth.signin` | `SignInMethods`, `SignInMethodsClient`, `SignInMethodsUnavailableException` |
+| `security.reauth` | `security.reauth.web` | `RecentAuthExceptionHandler` |
+| `security.reauth.code` | `security.reauth.emailcode` | `ConfirmableGestures`, `EmailCodeProperties`, `EmailCodeService` |
+| `security.reauth.code` | `security.reauth.emailcode.challenge` | `EmailCodeChallenge`, `EmailCodeLimits`, `EmailCodeOccurrence`, `EmailCodeStatus`, `EmailCodeStore` |
+| `security.reauth.code` | `security.reauth.emailcode.delivery` | `AddressMask`, `EmailCodeDelivery`, `EmailCodeIssue`, `EmailCodeMailer`, `ReauthCodeNotSentException` |
+| `security.reauth.code` | `security.reauth.emailcode.proof` | `InvalidReauthCodeException`, `ReauthCodeExpiredException`, `ReauthCodeLockedException`, `ReauthProof` |
+| `security.reauth.code` | `security.reauth.emailcode.secret` | `EmailCodeSecrets` |
+| `security.reauth.code` | `security.reauth.emailcode.web` | `ConfirmationCodeSentException`, `ReauthHeaders` |
+| `security.reauth.code.events` | `security.reauth.emailcode.events` | `EmailCodeEventListener`, `EmailCodeEvents`, `EmailCodeMetrics` |
+| `security.reauth.code.jdbc` | `security.reauth.emailcode.jdbc` | `JdbcEmailCodeStore` |
+| `security.reauth.code.web` | `security.reauth.emailcode.web` | `EmailCodeConfirmation`, `EmailCodeExceptionHandler`, `ReauthLinkedIndex` |
+| `security.surface` | `security.surface.anonymous` | `InvalidSurfaceConfigurationException`, `SurfaceRouteVerifier` |
+| `security.surface` | `security.surface.routes` | `SurfaceIndex`, `TechnicalPaths` |
+| `security.surface` | `security.surface.web` | `SurfaceAuthorizationFilter` |
+| `storage` | `storage.filesystem` | `FilesystemObjectStorage` |
+| `upload` | `upload.document` | `DocumentPolicy`, `DocumentSanitizer` |
+| `upload` | `upload.image` | `ExifOrientation`, `ImageDecodeCapacityExceededException`, `ImagePolicy`, `ImageSanitizer` |
+| `upload` | `upload.mediatype` | `MagicBytes` |
+| `web.error` | `error.web` | `ApiErrorResponse`, `ApiValidationError`, `PlatformRestExceptionHandler` |
+| `web.error.autoconfigure` | `error.web.autoconfigure` | `PlatformWebErrorAutoConfiguration` |
+| `webhooks` | `webhooks.inbox` | `WebhookInboxProperties` |
+| `webhooks` | `webhooks.inbox.processing` | `InboundNotificationHandler`, `RecordedNotification` |
+| `webhooks` | `webhooks.inbox.reception` | `InboundNotification`, `InvalidNotificationException`, `NotificationAccountDirectory`, `NotificationInbox`, `NotificationReceipt`, `NotificationVerifier` |
+| `webhooks.autoconfigure` | `webhooks.bodylimit.autoconfigure` | `PlatformWebhookBodyLimitAutoConfiguration` |
+| `webhooks.autoconfigure` | `webhooks.inbox.autoconfigure` | `PlatformWebhookInboxAutoConfiguration` |
+| `webhooks.events` | `webhooks.inbox.events` | `WebhookInboxEventListener`, `WebhookInboxEvents`, `WebhookInboxMetrics` |
+| `webhooks.jdbc` | `webhooks.inbox.jdbc` | `JdbcInboxRepository`, `JdbcNotificationInbox` |
+| `webhooks.processing` | `webhooks.inbox.processing` | `InboxProcessor`, `InboxRepository`, `InboxRetryPolicy`, `InboxScheduler`, `ProcessingBatchResult` |
+| `webhooks.web` | `webhooks.bodylimit` | `WebhookBodyLimitFilter`, `WebhookBodyLimitProperties` |
 
 ## Upgrading to 0.6.23
 

@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.ratelimit.events;
 
-import com.ecclesiaflow.platform.ratelimit.RateLimitRule;
-import com.ecclesiaflow.platform.ratelimit.RateLimitRuleRegistry;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRule;
+import com.ecclesiaflow.platform.ratelimit.rule.RateLimitRuleRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

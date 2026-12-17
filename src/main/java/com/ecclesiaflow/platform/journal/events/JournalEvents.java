@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.journal.events;
 
-import com.ecclesiaflow.platform.journal.JournalOutcome;
-import com.ecclesiaflow.platform.journal.JournalVerification;
+import com.ecclesiaflow.platform.journal.entry.JournalOutcome;
+import com.ecclesiaflow.platform.journal.verdict.JournalVerification;
 
 /** What the journal did, published for the listeners that log and count it; the journal itself never logs. */
 public final class JournalEvents {

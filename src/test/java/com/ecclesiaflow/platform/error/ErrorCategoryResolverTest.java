@@ -2,9 +2,9 @@ package com.ecclesiaflow.platform.error;
 
 import com.ecclesiaflow.platform.moderation.ContentRejectedException;
 import com.ecclesiaflow.platform.ratelimit.RateLimitExceededException;
-import com.ecclesiaflow.platform.rpc.s2s.token.S2sTokenException;
-import com.ecclesiaflow.platform.upload.ImageDecodeCapacityExceededException;
-import com.ecclesiaflow.platform.webhooks.InvalidNotificationException;
+import com.ecclesiaflow.platform.rpc.s2s.outbound.S2sTokenException;
+import com.ecclesiaflow.platform.upload.image.ImageDecodeCapacityExceededException;
+import com.ecclesiaflow.platform.webhooks.inbox.reception.InvalidNotificationException;
 import io.grpc.Status;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

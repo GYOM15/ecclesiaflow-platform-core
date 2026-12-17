@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.security.jwks;
 
-import com.ecclesiaflow.platform.security.RestJwtProperties;
 import com.ecclesiaflow.platform.security.jwks.events.JwksEvents;
+import com.ecclesiaflow.platform.security.jwt.RestJwtProperties;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.KeySourceException;
 import com.nimbusds.jose.RemoteKeySourceException;

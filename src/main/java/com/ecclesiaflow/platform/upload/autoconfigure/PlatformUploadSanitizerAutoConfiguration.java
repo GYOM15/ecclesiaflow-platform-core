@@ -1,8 +1,8 @@
 package com.ecclesiaflow.platform.upload.autoconfigure;
 
-import com.ecclesiaflow.platform.upload.FileSanitizer;
-import com.ecclesiaflow.platform.upload.ImageSanitizer;
 import com.ecclesiaflow.platform.upload.UploadProperties;
+import com.ecclesiaflow.platform.upload.document.DocumentSanitizer;
+import com.ecclesiaflow.platform.upload.image.ImageSanitizer;
 import com.ecclesiaflow.platform.upload.logging.UploadRejectionAspect;
 import com.ecclesiaflow.platform.upload.logging.UploadSanitizerLoggingAspect;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -28,8 +28,8 @@ public class PlatformUploadSanitizerAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public FileSanitizer fileSanitizer() {
-        return new FileSanitizer();
+    public DocumentSanitizer fileSanitizer() {
+        return new DocumentSanitizer();
     }
 
     @Bean

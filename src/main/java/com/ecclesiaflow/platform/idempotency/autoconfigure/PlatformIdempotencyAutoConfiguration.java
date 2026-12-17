@@ -2,7 +2,7 @@ package com.ecclesiaflow.platform.idempotency.autoconfigure;
 
 import com.ecclesiaflow.platform.contract.ApiContract;
 import com.ecclesiaflow.platform.contract.autoconfigure.PlatformApiContractAutoConfiguration;
-import com.ecclesiaflow.platform.idempotency.IdempotentCreator;
+import com.ecclesiaflow.platform.idempotency.creation.IdempotentCreator;
 import com.ecclesiaflow.platform.idempotency.events.IdempotencyEventListener;
 import com.ecclesiaflow.platform.idempotency.web.IdempotencyIndex;
 import com.ecclesiaflow.platform.idempotency.web.IdempotencyKeyResolver;

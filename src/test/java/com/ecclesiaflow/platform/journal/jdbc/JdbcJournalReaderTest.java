@@ -1,8 +1,8 @@
 package com.ecclesiaflow.platform.journal.jdbc;
 
 import com.ecclesiaflow.platform.journal.JournalLine;
-import com.ecclesiaflow.platform.journal.JournalPage;
-import com.ecclesiaflow.platform.journal.JournalQuery;
+import com.ecclesiaflow.platform.journal.query.JournalPage;
+import com.ecclesiaflow.platform.journal.query.JournalQuery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

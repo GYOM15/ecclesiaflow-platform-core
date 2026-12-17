@@ -1,8 +1,8 @@
 package com.ecclesiaflow.platform.web.text.autoconfigure;
 
 import com.ecclesiaflow.platform.error.autoconfigure.PlatformErrorAutoConfiguration;
+import com.ecclesiaflow.platform.error.web.autoconfigure.PlatformWebErrorAutoConfiguration;
 import com.ecclesiaflow.platform.time.autoconfigure.PlatformClockAutoConfiguration;
-import com.ecclesiaflow.platform.web.error.autoconfigure.PlatformWebErrorAutoConfiguration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
