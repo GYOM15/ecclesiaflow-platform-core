@@ -40,13 +40,13 @@ service PaymentsService {
   // No payment starts afterwards; refunds, disputes and payouts go on. Scope
   // ef:payments:merchant:write.
   rpc DisableMerchantAccount(DisableMerchantAccountRequest) returns (DisableMerchantAccountResponse);
-  // A payment the payer completes on the provider's hosted page. Scope
-  // ef:payments:payment:write.
+  // A payment the payer completes on the provider's hosted page, or in the
+  // caller's own client. Scope ef:payments:payment:write.
   rpc StartPayment(StartPaymentRequest) returns (StartPaymentResponse);
   // Charges a saved method without the payer. Scope ef:payments:payment:write.
   rpc ChargeSavedMethod(ChargeSavedMethodRequest) returns (ChargeSavedMethodResponse);
-  // A hosted page that saves a method, or replaces one. Scope
-  // ef:payments:payment:write.
+  // Saves a method, or replaces one, on a hosted page or in the caller's own
+  // client. Scope ef:payments:payment:write.
   rpc StartMethodSetup(StartMethodSetupRequest) returns (StartMethodSetupResponse);
   // A payment with its refunds and disputes. Scope ef:payments:payment:read.
   rpc GetPayment(GetPaymentRequest) returns (GetPaymentResponse);
@@ -216,8 +216,9 @@ message Payment {
   // The reference the payment was started with, unique per caller.
   string caller_reference = 4;
 
-  // Open, never an enum: HOSTED (the payer completes a page) and SAVED_METHOD
-  // (charged without the payer) today.
+  // Open, never an enum: HOSTED (the payer completes it, on a page or in the
+  // client, as presentation says) and SAVED_METHOD (charged without the payer)
+  // today.
   string kind = 5;
 
   // Positive.
@@ -232,11 +233,11 @@ message Payment {
   // again later.
   string status = 8;
 
-  // Why it FAILED. Open, never an enum: EXPIRED (the page lapsed unpaid),
-  // DECLINED (the method may succeed another day), METHOD_UNUSABLE (lost,
-  // stolen, revoked or expired: never charged again), AUTHENTICATION_REQUIRED
-  // (the bank wants the payer: only a hosted page, StartPayment under a new
-  // reference, can finish) today. Empty unless FAILED. A caller that does not
+  // Why it FAILED. Open, never an enum: EXPIRED (it lapsed unpaid), DECLINED
+  // (the method may succeed another day), METHOD_UNUSABLE (lost, stolen,
+  // revoked or expired: never charged again), AUTHENTICATION_REQUIRED (the bank
+  // wants the payer: only StartPayment under a new reference, the payer
+  // present, can finish) today. Empty unless FAILED. A caller that does not
   // know a code charges the method no more without the payer.
   string reason_code = 9;
 
@@ -252,11 +253,12 @@ message Payment {
   // keep as its external reference.
   string provider_payment_ref = 13;
 
-  // The page the payer completes, while a HOSTED payment is OPEN; empty
-  // otherwise. Whoever holds it can pay: never logged.
+  // The page the payer completes, while a payment presented as HOSTED_PAGE is
+  // OPEN; empty otherwise. Whoever holds it can pay: never logged.
   string hosted_url = 14;
 
-  // When the hosted page lapses; 0 for a SAVED_METHOD payment.
+  // When an OPEN payment lapses unpaid, on its page or in the client; 0 for a
+  // SAVED_METHOD payment.
   int64 expires_at_epoch_ms = 15;
 
   // 0 unless PAID.
@@ -284,9 +286,39 @@ message Payment {
 
   // Oldest first.
   repeated Dispute disputes = 24;
+
+  // The secret the caller's client confirms the payment with, while a payment
+  // presented as CLIENT is OPEN; empty otherwise, and from a service older than
+  // this field, which opened a hosted page instead. Whoever holds it can pay:
+  // never logged, and not kept once the payment leaves OPEN.
+  string client_secret = 25;
+
+  // The merchant's account at the provider, which the caller's client names
+  // beside client_secret: Stripe's acct_ id, Stripe.js's stripeAccount and its
+  // native SDK's stripeAccountId. Empty only from a service older than this
+  // field.
+  string provider_account_ref = 26;
+
+  // How the payer completes a HOSTED payment, as StartPayment opened it. Open,
+  // never an enum: HOSTED_PAGE (hosted_url) and CLIENT (client_secret) today.
+  // Empty for a SAVED_METHOD payment, and from a service older than this field,
+  // which opens hosted pages alone: a HOSTED payment with it empty is
+  // HOSTED_PAGE. A value the caller does not know offers the payer nothing:
+  // read the payment again later.
+  string presentation = 27;
+
+  // Open: the card network of the method that paid, as the provider names it,
+  // for display only. Set once PAID; empty before, and when the provider names
+  // none or the payment was paid under a service older than this field: the
+  // caller then shows no method.
+  string method_brand = 28;
+
+  // The four last digits of the method that paid, for display only; set and
+  // empty as method_brand is.
+  string method_last4 = 29;
 }
 
-// A hosted page that saves a method for a payer.
+// Saves a method for a payer, on a hosted page or in the caller's own client.
 message MethodSetup {
   string method_setup_id = 1;
 
@@ -304,7 +336,8 @@ message MethodSetup {
   // Why it FAILED. Open, never an enum: EXPIRED today. Empty unless FAILED.
   string reason_code = 6;
 
-  // The page the payer completes while OPEN; empty otherwise. Never logged.
+  // The page the payer completes while a setup presented as HOSTED_PAGE is
+  // OPEN; empty otherwise. Never logged.
   string hosted_url = 7;
 
   int64 expires_at_epoch_ms = 8;
@@ -316,6 +349,24 @@ message MethodSetup {
 
   // The provider's own state of the setup, as it says it.
   string provider_status = 11;
+
+  // The secret the caller's client confirms the setup with, while a setup
+  // presented as CLIENT is OPEN; empty otherwise, and from a service older than
+  // this field, which opened a hosted page instead. Whoever holds it can save
+  // a method for the payer: never logged, and not kept once the setup leaves
+  // OPEN.
+  string client_secret = 12;
+
+  // As in Payment: the merchant's account the caller's client names beside
+  // client_secret. Empty only from a service older than this field.
+  string provider_account_ref = 13;
+
+  // How the payer completes the setup, as StartMethodSetup opened it. Open,
+  // never an enum: HOSTED_PAGE (hosted_url) and CLIENT (client_secret) today.
+  // Empty from a service older than this field, which opens hosted pages alone:
+  // read it as HOSTED_PAGE. A value the caller does not know offers the payer
+  // nothing: read the setup again later.
+  string presentation = 14;
 }
 
 message Payout {
@@ -475,9 +526,9 @@ message StartPaymentRequest {
 
   // The caller's reference of this payment, 1 to 64 characters, unique per
   // caller, else INVALID_ARGUMENT. The same reference with the same fields
-  // answers the same payment, its page included while it lasts; other fields
-  // are ALREADY_EXISTS. Once the page lapsed the payment answers FAILED with
-  // EXPIRED: another attempt takes another reference.
+  // answers the same payment, its page or client_secret included while it
+  // lasts; other fields are ALREADY_EXISTS. Once it lapsed the payment answers
+  // FAILED with EXPIRED: another attempt takes another reference.
   string caller_reference = 2;
 
   // Positive. Below the provider's minimum or above the service's ceiling it
@@ -499,8 +550,10 @@ message StartPaymentRequest {
   // INVALID_ARGUMENT. Never a person's data: the provider keeps it.
   string item_label = 7;
 
-  // Open: PAYMENT or DONATION today, which words the page's button; empty is
-  // PAYMENT, any other value INVALID_ARGUMENT.
+  // Open: PAYMENT, DONATION or EVENT_PARTICIPATION (a payer's place at an
+  // event) today, which words the page's button; empty is PAYMENT, any other
+  // value INVALID_ARGUMENT. A service older than EVENT_PARTICIPATION refuses it
+  // the same way.
   string purpose = 8;
 
   // BCP 47 language of the page ("fr", "en"); empty lets the provider choose.
@@ -515,12 +568,30 @@ message StartPaymentRequest {
 
   // Prefills the page. Handed to the provider, never kept by the service.
   string payer_email = 12;
+
+  // How the payer completes the payment. Open: HOSTED_PAGE (the provider's page
+  // at hosted_url) or CLIENT (the caller's own client confirms it with
+  // client_secret, addressed to provider_account_ref) today; empty is
+  // HOSTED_PAGE, any other value INVALID_ARGUMENT. CLIENT needs a provider that
+  // confirms in the client, Stripe today, else FAILED_PRECONDITION. A service
+  // older than this field ignores it and opens a hosted page, so success_url
+  // and cancel_url stay required and the caller follows Payment.presentation,
+  // never what it asked.
+  string presentation = 13;
+
+  // Under CLIENT, where the payer comes back from a step a method takes outside
+  // the client (a bank's page, another app); the client hands the provider's
+  // library the same URL when it confirms. Empty, or an absolute https URL,
+  // else INVALID_ARGUMENT; empty offers only the methods that finish inside the
+  // client. Ignored under HOSTED_PAGE, as by a service older than this field.
+  string return_url = 14;
 }
 
 // UNAVAILABLE when the provider did not answer or is UNAVAILABLE; the same call
 // replays safely.
 message StartPaymentResponse {
-  // OPEN with its hosted_url, or as it stands on a replay.
+  // OPEN with its hosted_url or client_secret, as its presentation says, or as
+  // it stands on a replay.
   Payment payment = 1;
 }
 
@@ -585,6 +656,15 @@ message StartMethodSetupRequest {
 
   // Prefills the page. Handed to the provider, never kept by the service.
   string payer_email = 8;
+
+  // As in StartPaymentRequest: HOSTED_PAGE or CLIENT today, empty is
+  // HOSTED_PAGE. A service older than this field ignores it and opens a hosted
+  // page, so success_url and cancel_url stay required and the caller follows
+  // MethodSetup.presentation, never what it asked.
+  string presentation = 9;
+
+  // As in StartPaymentRequest.
+  string return_url = 10;
 }
 
 message StartMethodSetupResponse {
