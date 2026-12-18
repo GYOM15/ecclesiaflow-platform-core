@@ -1318,6 +1318,11 @@ class ContractWireCompatibilityTest {
               22 int64 updated_at_epoch_ms
               23 repeated ecclesiaflow.payments.Refund refunds
               24 repeated ecclesiaflow.payments.Dispute disputes
+              25 string client_secret
+              26 string provider_account_ref
+              27 string presentation
+              28 string method_brand
+              29 string method_last4
             message ecclesiaflow.payments.MethodSetup
               1 string method_setup_id
               2 string merchant_account_id
@@ -1330,6 +1335,9 @@ class ContractWireCompatibilityTest {
               9 ecclesiaflow.payments.SavedMethod saved_method
               10 string provider
               11 string provider_status
+              12 string client_secret
+              13 string provider_account_ref
+              14 string presentation
             message ecclesiaflow.payments.Payout
               1 string payout_id
               2 string merchant_account_id
@@ -1387,6 +1395,8 @@ class ContractWireCompatibilityTest {
               10 bool save_method
               11 string payer_key
               12 string payer_email
+              13 string presentation
+              14 string return_url
             message ecclesiaflow.payments.StartPaymentResponse
               1 ecclesiaflow.payments.Payment payment
             message ecclesiaflow.payments.ChargeSavedMethodRequest
@@ -1406,6 +1416,8 @@ class ContractWireCompatibilityTest {
               6 string cancel_url
               7 string locale
               8 string payer_email
+              9 string presentation
+              10 string return_url
             message ecclesiaflow.payments.StartMethodSetupResponse
               1 ecclesiaflow.payments.MethodSetup method_setup
             message ecclesiaflow.payments.GetPaymentRequest
