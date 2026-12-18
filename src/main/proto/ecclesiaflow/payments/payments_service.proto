@@ -290,7 +290,8 @@ message Payment {
   // The secret the caller's client confirms the payment with, while a payment
   // presented as CLIENT is OPEN; empty otherwise, and from a service older than
   // this field, which opened a hosted page instead. Whoever holds it can pay:
-  // never logged, and not kept once the payment leaves OPEN.
+  // only StartPayment's answer and its replay carry it, every read leaves it
+  // empty; never logged, and not kept once the payment leaves OPEN.
   string client_secret = 25;
 
   // The merchant's account at the provider, which the caller's client names
@@ -353,8 +354,9 @@ message MethodSetup {
   // The secret the caller's client confirms the setup with, while a setup
   // presented as CLIENT is OPEN; empty otherwise, and from a service older than
   // this field, which opened a hosted page instead. Whoever holds it can save
-  // a method for the payer: never logged, and not kept once the setup leaves
-  // OPEN.
+  // a method for the payer: only StartMethodSetup's answer and its replay carry
+  // it, every read leaves it empty; never logged, and not kept once the setup
+  // leaves OPEN.
   string client_secret = 12;
 
   // As in Payment: the merchant's account the caller's client names beside
@@ -560,6 +562,8 @@ message StartPaymentRequest {
   string locale = 9;
 
   // Saves the payer's method for ChargeSavedMethod once paid; needs payer_key.
+  // Refused with presentation CLIENT (INVALID_ARGUMENT): a method typed in the
+  // caller's client is saved by StartMethodSetup, then charged.
   bool save_method = 10;
 
   // The caller's key of the payer, 1 to 64 characters, never an address or a
