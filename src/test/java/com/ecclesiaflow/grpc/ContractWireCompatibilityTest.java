@@ -687,6 +687,7 @@ class ContractWireCompatibilityTest {
               6 ecclesiaflow.email.Priority priority
               7 optional string locale
               8 optional string reply_to
+              9 optional string idempotency_key
             message ecclesiaflow.email.SendEmailResponse
               1 string email_id
               2 ecclesiaflow.email.Status status
@@ -758,6 +759,7 @@ class ContractWireCompatibilityTest {
               33 EMAIL_TEMPLATE_EMAIL_CHANGE_REQUESTED
               34 EMAIL_TEMPLATE_PLATFORM_TEAM_CHANGE_PENDING
               35 EMAIL_TEMPLATE_PLATFORM_EVERYDAY_ACCOUNT_SET
+              36 EMAIL_TEMPLATE_EVENT_PAYMENT_RECEIPT
               reserved 1
               reserved 2
             enum ecclesiaflow.email.Priority
