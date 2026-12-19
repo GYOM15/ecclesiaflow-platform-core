@@ -54,8 +54,8 @@ enum EmailTemplateType {
   EMAIL_TEMPLATE_CHURCH_SUSPENSION_LIFTED = 21;      // Church suspension lifted, to its owner and administrators
   // Sent to the account's address before anything changes, so a holder who never asked can contest it.
   EMAIL_TEMPLATE_TWO_FACTOR_RESET_REQUESTED = 22;    // A two-factor reset request was opened for the account
-  // Card gifts, platform notices outside any church's quota. A mail names neither the card nor its digits; a link
-  // it carries is single-use and opens the church's page, never the provider's.
+  // Card gifts, platform notices outside any church's quota. Only a receipt names the card, by its network and last
+  // four digits; a link a mail carries is single-use and opens the church's page, never the provider's.
   EMAIL_TEMPLATE_GIFT_RESUME_LINK = 23;              // Card payments are back: a link that finishes the gift left unpaid
   EMAIL_TEMPLATE_GIFT_CONFIRMATION = 24;             // A card gift was received, sent on the church's behalf
   EMAIL_TEMPLATE_RECURRING_GIFT_FAILED = 25;         // A recurring gift's charge was refused: change the card or stop it
@@ -78,6 +78,8 @@ enum EmailTemplateType {
   EMAIL_TEMPLATE_PLATFORM_TEAM_CHANGE_PENDING = 34;  // A super admin's removal awaits a second super admin
   // To the team member: the everyday account is where church-side rights stay out of reach of the platform account.
   EMAIL_TEMPLATE_PLATFORM_EVERYDAY_ACCOUNT_SET = 35; // The team member's everyday account was recorded
+  // A place is a purchase, not a gift: no thanks for a gift and never a word of tax, unlike 24.
+  EMAIL_TEMPLATE_EVENT_PAYMENT_RECEIPT = 36;         // A card payment for an event place was received, on the church's behalf
 }
 
 // Request to send an email
@@ -92,6 +94,9 @@ message SendEmailRequest {
   // Where the recipient's answer goes, e.g. a church's confirmed contact address on a gift
   // confirmation sent on its behalf. Absent: no Reply-To, the answer goes to the sender.
   optional string reply_to = 8;
+  // The caller's name for this one mail, e.g. a receipt per payment: a retry after a lost answer must not send it
+  // twice. Absent: every request is a new mail.
+  optional string idempotency_key = 9;
 }
 
 // Priority levels for email processing
