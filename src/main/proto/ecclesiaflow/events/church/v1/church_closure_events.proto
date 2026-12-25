@@ -1,0 +1,88 @@
+// Published by the church module when an owner closes their church, reopens it,
+// or the grace period ends, in a file of its own beside
+// church_suspension_events.proto: same package, same java_package. Consumers
+// load the class named by the __TypeId__ header, so java_package and message
+// names are on the wire like field numbers.
+//
+// Church stages a church's closure events under one aggregate key, apart from
+// its suspension events, so they arrive in order. A consumer ignores one no
+// newer than the last it applied, and any after ChurchClosedEvent, which is
+// final. A closure, the platform's suspension and billing's never lift one
+// another: a consumer keeps one flag per cause.
+
+syntax = "proto3";
+
+import "ecclesiaflow/events/event_options.proto";
+
+option java_multiple_files = true;
+option java_package = "com.ecclesiaflow.grpc.events.church";
+option java_outer_classname = "ChurchClosureEventsProto";
+
+package ecclesiaflow.events.church.v1;
+
+// Emitted when the owner asks to close their church. The grace period opens and
+// nothing is erased: the owner may still reopen. Chat turns the church's group
+// conversations read-only, communication holds the church's bulk sends, the
+// appointments service takes no new booking in its space, billing ends the
+// subscription at its term and stops automatic top-ups.
+message ChurchClosureRequestedEvent {
+  option (ecclesiaflow.events.routing_keys) = "church.church.closure-requested.v1";
+
+  // Unique per status change. Consumers dedupe on it.
+  string event_id = 1;
+
+  // Milliseconds since Unix epoch (UTC) at which the closure was requested.
+  // Orders the closure events of one church.
+  int64 occurred_at_epoch_ms = 2;
+
+  string church_id = 3;
+
+  // Why the church closes: OWNER_REQUEST today. Open, never an enum: a value a
+  // consumer does not know is still a closure. A code, never free text.
+  string reason_code = 4;
+
+  // Milliseconds since Unix epoch (UTC) at which the grace period ends. Never a
+  // signal to erase: a legal hold or a suspension may delay the end, which only
+  // ChurchClosedEvent tells.
+  int64 due_at_epoch_ms = 5;
+}
+
+// Emitted when the owner reopens a church whose closure is still open. Each
+// consumer undoes only what it did for the closure.
+message ChurchClosureCancelledEvent {
+  option (ecclesiaflow.events.routing_keys) = "church.church.closure-cancelled.v1";
+
+  // Unique per status change. Consumers dedupe on it.
+  string event_id = 1;
+
+  // Milliseconds since Unix epoch (UTC) at which the church was reopened.
+  int64 occurred_at_epoch_ms = 2;
+
+  string church_id = 3;
+
+  // Why the closure was cancelled. Open, never an enum.
+  string reason_code = 4;
+}
+
+// Emitted in the transaction that erases the church's community data, once the
+// grace period is over. The one signal on which chat, communication, the
+// appointments service, billing and members erase what they hold of the church;
+// the accounts of its people survive. The church's other events travel under
+// other aggregate keys and may arrive after this one: a consumer keeps the
+// church_id and this instant, and drops them.
+message ChurchClosedEvent {
+  option (ecclesiaflow.events.routing_keys) = "church.church.closed.v1";
+
+  // church-closed:<church_id>, the same each time church publishes it again
+  // after a restored backup: a consumer that already erased skips it, a restored
+  // one, whose trace is gone, erases again.
+  string event_id = 1;
+
+  // Milliseconds since Unix epoch (UTC) at which the church was closed.
+  int64 occurred_at_epoch_ms = 2;
+
+  string church_id = 3;
+
+  // Why the church closed: OWNER_REQUEST today. Open, never an enum.
+  string reason_code = 4;
+}

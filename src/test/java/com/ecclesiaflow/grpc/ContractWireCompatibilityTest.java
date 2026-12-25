@@ -31,6 +31,10 @@ import com.ecclesiaflow.grpc.events.chat.ChatDomainEventsProto;
 import com.ecclesiaflow.grpc.events.chat.ChatMessagePostedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchActivatedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchAppointmentSettingsChangedEvent;
+import com.ecclesiaflow.grpc.events.church.ChurchClosedEvent;
+import com.ecclesiaflow.grpc.events.church.ChurchClosureCancelledEvent;
+import com.ecclesiaflow.grpc.events.church.ChurchClosureEventsProto;
+import com.ecclesiaflow.grpc.events.church.ChurchClosureRequestedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchDomainEventsProto;
 import com.ecclesiaflow.grpc.events.church.ChurchInvitationCreatedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchOwnershipTransferredEvent;
@@ -122,7 +126,8 @@ class ContractWireCompatibilityTest {
             PaymentsDomainEventsProto.getDescriptor(),
             AppointmentsNoticeServiceProto.getDescriptor(),
             AppointmentsAdminServiceProto.getDescriptor(),
-            ChurchSuspensionEventsProto.getDescriptor());
+            ChurchSuspensionEventsProto.getDescriptor(),
+            ChurchClosureEventsProto.getDescriptor());
 
     private static final Path PROTO_ROOT = Path.of("src/main/proto");
 
@@ -239,7 +244,8 @@ class ContractWireCompatibilityTest {
                 ProviderStatusChangedEvent.class, AppointmentMoveRequestedEvent.class,
                 CalendarDelegateAddedEvent.class, CalendarDelegateRemovedEvent.class,
                 ChurchAppointmentSettingsChangedEvent.class,
-                ChurchSuspendedEvent.class, ChurchSuspensionLiftedEvent.class))
+                ChurchSuspendedEvent.class, ChurchSuspensionLiftedEvent.class,
+                ChurchClosureRequestedEvent.class, ChurchClosureCancelledEvent.class, ChurchClosedEvent.class))
                 .extracting(Class::getName)
                 .containsExactly(
                         "com.ecclesiaflow.grpc.events.auth.SetupTokenIssuedEvent",
@@ -286,7 +292,10 @@ class ContractWireCompatibilityTest {
                         "com.ecclesiaflow.grpc.events.appointments.CalendarDelegateRemovedEvent",
                         "com.ecclesiaflow.grpc.events.church.ChurchAppointmentSettingsChangedEvent",
                         "com.ecclesiaflow.grpc.events.church.ChurchSuspendedEvent",
-                        "com.ecclesiaflow.grpc.events.church.ChurchSuspensionLiftedEvent");
+                        "com.ecclesiaflow.grpc.events.church.ChurchSuspensionLiftedEvent",
+                        "com.ecclesiaflow.grpc.events.church.ChurchClosureRequestedEvent",
+                        "com.ecclesiaflow.grpc.events.church.ChurchClosureCancelledEvent",
+                        "com.ecclesiaflow.grpc.events.church.ChurchClosedEvent");
     }
 
     private static List<Descriptor> events() {
@@ -1602,6 +1611,23 @@ class ContractWireCompatibilityTest {
               2 int64 occurred_at_epoch_ms
               3 string church_id
               4 string reason_code
+            file ecclesiaflow/events/church/v1/church_closure_events.proto package ecclesiaflow.events.church.v1 java_package com.ecclesiaflow.grpc.events.church
+            message ecclesiaflow.events.church.v1.ChurchClosureRequestedEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string church_id
+              4 string reason_code
+              5 int64 due_at_epoch_ms
+            message ecclesiaflow.events.church.v1.ChurchClosureCancelledEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string church_id
+              4 string reason_code
+            message ecclesiaflow.events.church.v1.ChurchClosedEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string church_id
+              4 string reason_code
             """;
 
     private static final String ROUTES = """
@@ -1652,5 +1678,8 @@ class ContractWireCompatibilityTest {
             payments.provider.status-changed.v1 ecclesiaflow.events.payments.v1.ProviderStatusChangedEvent
             church.church.suspended.v1 ecclesiaflow.events.church.v1.ChurchSuspendedEvent
             church.church.suspension-lifted.v1 ecclesiaflow.events.church.v1.ChurchSuspensionLiftedEvent
+            church.church.closure-requested.v1 ecclesiaflow.events.church.v1.ChurchClosureRequestedEvent
+            church.church.closure-cancelled.v1 ecclesiaflow.events.church.v1.ChurchClosureCancelledEvent
+            church.church.closed.v1 ecclesiaflow.events.church.v1.ChurchClosedEvent
             """;
 }
