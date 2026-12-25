@@ -1398,6 +1398,7 @@ class ContractWireCompatibilityTest {
               11 bool paid_out
               12 int64 released_at_epoch_ms
               13 int64 version
+              14 int64 last_unchanged_at_epoch_ms
             message ecclesiaflow.payments.OpenMerchantAccountRequest
               1 string merchant_ref
               2 string country

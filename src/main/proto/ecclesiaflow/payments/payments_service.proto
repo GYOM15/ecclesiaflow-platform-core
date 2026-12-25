@@ -491,6 +491,11 @@ message PayoutHold {
   // Starts at 1 and grows at every change. PayoutHoldChangedEvent carries the
   // same, so a hold is applied only above the version the caller holds.
   int64 version = 13;
+
+  // When the service last read the former destination, unchanged: whoever
+  // changed it did so between then and detected_at_epoch_ms, a day or more when
+  // the provider's notice was lost.
+  int64 last_unchanged_at_epoch_ms = 14;
 }
 
 // ============================================================================
@@ -932,7 +937,9 @@ message DecidePayoutHoldRequest {
   // Open: one of these today, any other value INVALID_ARGUMENT.
   //   EXTEND: the longer delay, 7 days instead of 72 hours; on every open
   //     status, for the due time that is running or runs again later.
-  //   CONTEST: ACTIVE becomes CONTESTED, without a due time.
+  //   CONTEST: ACTIVE becomes CONTESTED, without a due time. On CONTESTED the
+  //     status stays and the version grows, so a decision made before this
+  //     contest is stale.
   //   WITHDRAW_CONTEST: CONTESTED becomes ACTIVE, due when it was before the
   //     contest and 24 hours from now at least.
   //   CONFIRM: ACTIVE is RELEASED, as CONFIRMED.
@@ -948,7 +955,8 @@ message DecidePayoutHoldRequest {
 
 // A decision whose outcome the hold already shows answers it unchanged,
 // whatever expected_version: a call left without an answer is replayed as it
-// was. Otherwise a RELEASED hold, a status the decision does not start from or
+// was. CONTEST excepted: each one received grows the version, and a replayed one
+// only makes a pending decision read the hold again. Otherwise a RELEASED hold, a status the decision does not start from or
 // another version is FAILED_PRECONDITION: read the hold again. The answer never
 // waits for the provider, which suspends or resumes the payouts afterwards.
 message DecidePayoutHoldResponse {

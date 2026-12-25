@@ -1085,14 +1085,14 @@ delay passes. It knows no person: church tells the people, checks who may decide
 | Decision | From | To |
 |---|---|---|
 | `EXTEND` | every open status, any version | the same, 7 days instead of 72 hours |
-| `CONTEST` | `ACTIVE`, any version | `CONTESTED` |
+| `CONTEST` | `ACTIVE` or `CONTESTED`, any version | `CONTESTED`, version + 1 |
 | `WITHDRAW_CONTEST` | `CONTESTED` | `ACTIVE` |
 | `CONFIRM` | `ACTIVE` | `RELEASED`, `CONFIRMED` |
 | `RECOGNIZE` | `CONTESTED`, `AWAITING_REPLACEMENT` | `RELEASED`, `RECOGNIZED` |
 | `REJECT_DESTINATION` | `CONTESTED` | `AWAITING_REPLACEMENT` |
 
 A decision whose outcome the hold already shows answers it unchanged, so a call left without an answer is replayed as
-it was. `RELEASED` with `SUPERSEDED` does not resume the payouts: another hold took over.
+it was; `CONTEST` alone always grows the version, so a decision made before it is stale. `RELEASED` with `SUPERSEDED` does not resume the payouts: another hold took over.
 
 | Event | Key (`EventRoutes`) | `event_id` | Aggregate key |
 |---|---|---|---|
