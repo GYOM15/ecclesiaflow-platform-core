@@ -37,6 +37,8 @@ import com.ecclesiaflow.grpc.payments.ChargeSavedMethodRequest;
 import com.ecclesiaflow.grpc.payments.ChargeSavedMethodResponse;
 import com.ecclesiaflow.grpc.payments.CreateOnboardingSessionRequest;
 import com.ecclesiaflow.grpc.payments.CreateOnboardingSessionResponse;
+import com.ecclesiaflow.grpc.payments.DecidePayoutHoldRequest;
+import com.ecclesiaflow.grpc.payments.DecidePayoutHoldResponse;
 import com.ecclesiaflow.grpc.payments.DisableMerchantAccountRequest;
 import com.ecclesiaflow.grpc.payments.DisableMerchantAccountResponse;
 import com.ecclesiaflow.grpc.payments.ErasePayerRequest;
@@ -47,6 +49,8 @@ import com.ecclesiaflow.grpc.payments.GetMerchantAccountRequest;
 import com.ecclesiaflow.grpc.payments.GetMerchantAccountResponse;
 import com.ecclesiaflow.grpc.payments.GetPaymentRequest;
 import com.ecclesiaflow.grpc.payments.GetPaymentResponse;
+import com.ecclesiaflow.grpc.payments.GetPayoutHoldRequest;
+import com.ecclesiaflow.grpc.payments.GetPayoutHoldResponse;
 import com.ecclesiaflow.grpc.payments.GetProviderStatusRequest;
 import com.ecclesiaflow.grpc.payments.GetProviderStatusResponse;
 import com.ecclesiaflow.grpc.payments.ListPaymentsRequest;
@@ -334,7 +338,9 @@ class S2sScopeRegistryTest {
             Map.entry("RefundPayment", "ef:payments:refund:write"),
             Map.entry("ListPayoutLines", "ef:payments:payout:read"),
             Map.entry("GetProviderStatus", "ef:payments:status:read"),
-            Map.entry("ErasePayer", "ef:payments:payer:erase"));
+            Map.entry("ErasePayer", "ef:payments:payer:erase"),
+            Map.entry("GetPayoutHold", "ef:payments:merchant:read"),
+            Map.entry("DecidePayoutHold", "ef:payments:merchant:write"));
 
     static class PaymentsService extends PaymentsServiceGrpc.PaymentsServiceImplBase {
 
@@ -414,6 +420,17 @@ class S2sScopeRegistryTest {
         @S2sScopeRequired("ef:payments:payer:erase")
         @Override
         public void erasePayer(ErasePayerRequest request, StreamObserver<ErasePayerResponse> response) {
+        }
+
+        @S2sScopeRequired("ef:payments:merchant:read")
+        @Override
+        public void getPayoutHold(GetPayoutHoldRequest request, StreamObserver<GetPayoutHoldResponse> response) {
+        }
+
+        @S2sScopeRequired("ef:payments:merchant:write")
+        @Override
+        public void decidePayoutHold(DecidePayoutHoldRequest request,
+                                     StreamObserver<DecidePayoutHoldResponse> response) {
         }
     }
 

@@ -19,15 +19,15 @@ package ecclesiaflow.payments;
 // exponent the currency gives (0 for GNF and XOF, 2 for CAD); a merchant pays
 // and is paid in its own currency only, and nothing is ever converted.
 //
-// A call that names a merchant, a payment, a payout or a payer the caller's azp
-// did not open answers NOT_FOUND, as an unknown one does: the answer never
-// tells that another caller's object exists.
+// A call that names a merchant, a payment, a payout, a payout hold or a payer
+// the caller's azp did not open answers NOT_FOUND, as an unknown one does: the
+// answer never tells that another caller's object exists.
 //
 // Every vocabulary is an open string, never an enum, so a value a later build
 // adds breaks no caller; each field says how a caller reads a value it does not
 // know. Failures are reported through the gRPC status, never in a response.
-// Callers set a deadline; every write is idempotent on its caller reference, so
-// a call left without an answer is replayed as it was.
+// Callers set a deadline; every write is idempotent, on its caller reference
+// when it has one, so a call left without an answer is replayed as it was.
 service PaymentsService {
   // Opens the merchant at the provider its country routes to. Scope
   // ef:payments:merchant:write.
@@ -66,6 +66,11 @@ service PaymentsService {
   // Erases a payer at the provider and in the service. Scope
   // ef:payments:payer:erase.
   rpc ErasePayer(ErasePayerRequest) returns (ErasePayerResponse);
+  // A hold on a merchant's payouts, open or released. Scope
+  // ef:payments:merchant:read.
+  rpc GetPayoutHold(GetPayoutHoldRequest) returns (GetPayoutHoldResponse);
+  // What a person decided about a hold. Scope ef:payments:merchant:write.
+  rpc DecidePayoutHold(DecidePayoutHoldRequest) returns (DecidePayoutHoldResponse);
 }
 
 // ============================================================================
@@ -430,6 +435,67 @@ message PayoutLine {
 
   // The dispute behind a DISPUTE or DISPUTE_REVERSAL line; empty otherwise.
   string dispute_id = 9;
+}
+
+// A merchant's payouts held back because their destination changed: whoever can
+// open the provider's pages could send the merchant's money to an account of
+// their own. Payments go on; the money waits at the provider. A merchant has one
+// open hold at most, and its first destination opens none.
+message PayoutHold {
+  string payout_hold_id = 1;
+
+  string merchant_account_id = 2;
+
+  string merchant_ref = 3;
+
+  // Open, never an enum: ACTIVE (released by a decision or at its due time),
+  // CONTESTED (a person does not recognise the destination),
+  // AWAITING_REPLACEMENT (the destination was rejected: another one must be
+  // set) and RELEASED (for good) today. A value the caller does not know is an
+  // open hold on which it offers no decision.
+  string status = 4;
+
+  // Why it is RELEASED. Open, never an enum: CONFIRMED, RECOGNIZED (a contested
+  // or rejected destination was accepted after all), EXPIRED (its due time
+  // passed) and SUPERSEDED (the destination changed again: another hold took
+  // over and the payouts stay held) today. Empty while the hold is open. A value
+  // the caller does not know says that this hold is over, never that payouts
+  // resume.
+  string release_reason = 5;
+
+  // What the payouts now go to. Open, never an enum: BANK_ACCOUNT today, for
+  // display only; a value the caller does not know is shown without its kind.
+  string destination_kind = 6;
+
+  // The four last digits, for display only; the service keeps no full number.
+  string destination_last4 = 7;
+
+  // When the service saw the new destination.
+  int64 detected_at_epoch_ms = 8;
+
+  // When an ACTIVE hold releases itself. It runs from the suspension, so a
+  // provider that is down never lets a hold expire unenforced; 0 when no due
+  // time is running.
+  int64 release_due_at_epoch_ms = 9;
+
+  // The provider suspended the payouts for this hold. While it is false on an
+  // open hold, a payout can still leave. A RELEASED hold keeps its last value.
+  bool payouts_suspended = 10;
+
+  // A payout had already left for the new destination: it cannot be called back.
+  bool paid_out = 11;
+
+  // 0 while the hold is open.
+  int64 released_at_epoch_ms = 12;
+
+  // Starts at 1 and grows at every change. PayoutHoldChangedEvent carries the
+  // same, so a hold is applied only above the version the caller holds.
+  int64 version = 13;
+
+  // When the service last read the former destination, unchanged: whoever
+  // changed it did so between then and detected_at_epoch_ms, a day or more when
+  // the provider's notice was lost.
+  int64 last_unchanged_at_epoch_ms = 14;
 }
 
 // ============================================================================
@@ -842,4 +908,57 @@ message ErasePayerResponse {
   // Merchants the payer was erased from by this call; 0 for a key unknown or
   // already erased, which still answers OK.
   int32 erased_payers = 1;
+}
+
+// ============================================================================
+// Get Payout Hold
+// ============================================================================
+
+message GetPayoutHoldRequest {
+  // The hold of PayoutHoldChangedEvent. A released one still answers.
+  string payout_hold_id = 1;
+}
+
+message GetPayoutHoldResponse {
+  PayoutHold payout_hold = 1;
+}
+
+// ============================================================================
+// Decide Payout Hold
+// ============================================================================
+
+// The service knows no person: whether this one may decide, and is not the one
+// who changed the destination, is the caller's to check.
+message DecidePayoutHoldRequest {
+  // One hold, so confirming a destination never releases the one that replaced
+  // it since.
+  string payout_hold_id = 1;
+
+  // Open: one of these today, any other value INVALID_ARGUMENT.
+  //   EXTEND: the longer delay, 7 days instead of 72 hours; on every open
+  //     status, for the due time that is running or runs again later.
+  //   CONTEST: ACTIVE becomes CONTESTED, without a due time. On CONTESTED the
+  //     status stays and the version grows, so a decision made before this
+  //     contest is stale.
+  //   WITHDRAW_CONTEST: CONTESTED becomes ACTIVE, due when it was before the
+  //     contest and 24 hours from now at least.
+  //   CONFIRM: ACTIVE is RELEASED, as CONFIRMED.
+  //   RECOGNIZE: CONTESTED or AWAITING_REPLACEMENT is RELEASED, as RECOGNIZED.
+  //   REJECT_DESTINATION: CONTESTED becomes AWAITING_REPLACEMENT.
+  string decision = 2;
+
+  // The version the person decided on, so nobody settles a hold that changed
+  // since they read it. 0 for EXTEND and CONTEST, which only hold the money
+  // longer and stand on any version.
+  int64 expected_version = 3;
+}
+
+// A decision whose outcome the hold already shows answers it unchanged,
+// whatever expected_version: a call left without an answer is replayed as it
+// was. CONTEST excepted: each one received grows the version, and a replayed one
+// only makes a pending decision read the hold again. Otherwise a RELEASED hold, a status the decision does not start from or
+// another version is FAILED_PRECONDITION: read the hold again. The answer never
+// waits for the provider, which suspends or resumes the payouts afterwards.
+message DecidePayoutHoldResponse {
+  PayoutHold payout_hold = 1;
 }

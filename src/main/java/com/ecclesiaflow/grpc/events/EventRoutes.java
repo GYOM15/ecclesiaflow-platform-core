@@ -36,6 +36,9 @@ public final class EventRoutes {
 
     public static final String CHURCH_CHURCH_SUSPENDED_V1 = "church.church.suspended.v1";
     public static final String CHURCH_CHURCH_SUSPENSION_LIFTED_V1 = "church.church.suspension-lifted.v1";
+    public static final String CHURCH_CHURCH_CLOSURE_REQUESTED_V1 = "church.church.closure-requested.v1";
+    public static final String CHURCH_CHURCH_CLOSURE_CANCELLED_V1 = "church.church.closure-cancelled.v1";
+    public static final String CHURCH_CHURCH_CLOSED_V1 = "church.church.closed.v1";
 
     public static final String CHAT_MESSAGE_POSTED_V1 = "chat.message.posted.v1";
 
@@ -65,6 +68,7 @@ public final class EventRoutes {
     public static final String PAYMENTS_PAYMENT_DISPUTED_V1 = "payments.payment.disputed.v1";
     public static final String PAYMENTS_PAYOUT_CHANGED_V1 = "payments.payout.changed.v1";
     public static final String PAYMENTS_PROVIDER_STATUS_CHANGED_V1 = "payments.provider.status-changed.v1";
+    public static final String PAYMENTS_PAYOUT_HOLD_CHANGED_V1 = "payments.payout-hold.changed.v1";
 
     private EventRoutes() {
     }

@@ -589,12 +589,13 @@ generated classes and the `.proto` files.
 | `events/auth/v1/domain_events.proto` | auth (`SetupTokenIssuedEvent`, `ExistingAccountNoticeEvent`, `TwoFactorRemovedEvent`, `AccountSessionsRevokedEvent`) | `com.ecclesiaflow.grpc.events.auth` |
 | `events/church/v1/church_events.proto` | church (invitation, admission, removal, group events, `NotificationCreatedEvent`, `ChurchOwnershipTransferredEvent`, `ChurchActivatedEvent`, `MemberCapabilitiesChangedEvent`, `ChurchPublicIdentityChangedEvent`, `ChurchAppointmentSettingsChangedEvent`) | `com.ecclesiaflow.grpc.events.church` |
 | `events/church/v1/church_suspension_events.proto` | church (`ChurchSuspendedEvent`, `ChurchSuspensionLiftedEvent`) | `com.ecclesiaflow.grpc.events.church` |
+| `events/church/v1/church_closure_events.proto` | church (`ChurchClosureRequestedEvent`, `ChurchClosureCancelledEvent`, `ChurchClosedEvent`) | `com.ecclesiaflow.grpc.events.church` |
 | `events/members/v1/members_events.proto` | members (`MemberProfileChangedEvent`, `MemberAnonymizedEvent`, `MemberContactsErasedEvent`, `MemberDeactivatedEvent`, `MemberReactivatedEvent`, `MemberSuspendedEvent`, `MemberSuspensionLiftedEvent`) | `com.ecclesiaflow.grpc.events.members` |
 | `events/chat/v1/chat_events.proto` | chat (`ChatMessagePostedEvent`) | `com.ecclesiaflow.grpc.events.chat` |
 | `events/moderation/v1/moderation_events.proto` | chat, church and members, each under its own key (`ContentReportedEvent`, `ModerationActionTakenEvent`) | `com.ecclesiaflow.grpc.events.moderation` |
 | `events/billing/v1/billing_events.proto` | billing (`ChurchEntitlementChangedEvent`, `BillingNoticeEvent`) | `com.ecclesiaflow.grpc.events.billing` |
 | `events/appointments/v1/appointments_events.proto` | appointments (`AppointmentBookedEvent`, `AppointmentConfirmedEvent`, `AppointmentMovedEvent`, `AppointmentCancelledEvent`, `AppointmentReminderDueEvent`, `AppointmentMoveRequestedEvent`, `CalendarDelegateAddedEvent`, `CalendarDelegateRemovedEvent`) | `com.ecclesiaflow.grpc.events.appointments` |
-| `events/payments/v1/payments_events.proto` | payments (`MerchantAccountChangedEvent`, `PaymentSucceededEvent`, `PaymentFailedEvent`, `PaymentRefundedEvent`, `PaymentDisputedEvent`, `PayoutChangedEvent`, `ProviderStatusChangedEvent`) | `com.ecclesiaflow.grpc.events.payments` |
+| `events/payments/v1/payments_events.proto` | payments (`MerchantAccountChangedEvent`, `PaymentSucceededEvent`, `PaymentFailedEvent`, `PaymentRefundedEvent`, `PaymentDisputedEvent`, `PayoutChangedEvent`, `ProviderStatusChangedEvent`, `PayoutHoldChangedEvent`) | `com.ecclesiaflow.grpc.events.payments` |
 
 A module that calls or serves an RPC, or publishes or consumes an event, uses these classes. It
 keeps no `.proto` of its own and needs no protobuf plugin. Consumers bring `grpc-protobuf`
@@ -1038,6 +1039,78 @@ event id or account.
 | Error responses | `PlatformRestExceptionHandler` (lowest precedence, `ApiErrorResponse` with `errorCode`), `GrpcExceptionServerInterceptor`, `ExceptionClassifier` beans for module exceptions | `ecclesiaflow.platform.web.errors.enabled` |
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
+
+## Upgrading to 0.7.3
+
+| Change in 0.7.3 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `ChurchClosureRequestedEvent`, `ChurchClosureCancelledEvent` and `ChurchClosedEvent` (`events/church/v1/church_closure_events.proto`), with three `EventRoutes` constants | None | — |
+| `EmailTemplateType` 37 to 45 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+| `PaymentsService.GetPayoutHold` and `DecidePayoutHold` | The payments service alone: its s2s scope registry refuses an RPC without a scope, so it does not start | Annotate both in the same upgrade, implemented or as stubs that answer `UNIMPLEMENTED` |
+| `PayoutHoldChangedEvent`, with its `EventRoutes` constant | None | — |
+
+| Event | Key (`EventRoutes`) | Published by | Consumed by |
+|---|---|---|---|
+| `ChurchClosureRequestedEvent` | `CHURCH_CHURCH_CLOSURE_REQUESTED_V1` (`church.church.closure-requested.v1`) | church | chat, communication, appointments, billing |
+| `ChurchClosureCancelledEvent` | `CHURCH_CHURCH_CLOSURE_CANCELLED_V1` (`church.church.closure-cancelled.v1`) | church | chat, communication, appointments, billing |
+| `ChurchClosedEvent` | `CHURCH_CHURCH_CLOSED_V1` (`church.church.closed.v1`) | church | chat, communication, appointments, billing, members |
+
+Church stages the three under one aggregate key, apart from the suspension events. A consumer keeps the latest per
+church on `occurred_at_epoch_ms`, treats `ChurchClosedEvent` as final, and drops whatever else reaches it afterwards
+about that church, since other events travel under other keys. It erases on `ChurchClosedEvent` alone, never on
+`due_at_epoch_ms`. A closure and a suspension never lift one another.
+
+| Value | `EmailTemplateType` | Sent by | To |
+|---|---|---|---|
+| 37 | `EMAIL_TEMPLATE_CHURCH_CLOSING_MEMBER` | church | each active member, when the closure is requested |
+| 38 | `EMAIL_TEMPLATE_CHURCH_CLOSING_LEADERS` | church | the owner, the administrators and the finance holders, when the closure is requested |
+| 39 | `EMAIL_TEMPLATE_CHURCH_CLOSING_REMINDER` | church | the owner and the finance holders, seven days before the end of the grace period |
+| 40 | `EMAIL_TEMPLATE_CHURCH_REOPENED` | church | the members told of the closure and the administrators, when the owner reopens the church |
+| 41 | `EMAIL_TEMPLATE_CHURCH_CLOSED` | church | the owner, the administrators and the finance holders, once the church is closed |
+
+Adopting it: every consumer binds its keys by name, in production, before church publishes any of the three, and
+communication ships the FR and EN templates of 37 to 41 before church sends any, since it refuses a template type it
+has no mail for.
+
+### Payout holds
+
+The payments service holds a merchant's payouts back when their destination changes, until a person confirms it or a
+delay passes. It knows no person: church tells the people, checks who may decide, and sends what they decided.
+
+| RPC | Scope | Errors (gRPC status) |
+|---|---|---|
+| `GetPayoutHold` | `ef:payments:merchant:read` | `NOT_FOUND`, another caller's hold included |
+| `DecidePayoutHold` | `ef:payments:merchant:write` | `NOT_FOUND`; `INVALID_ARGUMENT` on an unknown decision; `FAILED_PRECONDITION` on a released hold, another version or a status the decision does not start from: read the hold again |
+
+| Decision | From | To |
+|---|---|---|
+| `EXTEND` | every open status, any version | the same, 7 days instead of 72 hours |
+| `CONTEST` | `ACTIVE` or `CONTESTED`, any version | `CONTESTED`, version + 1 |
+| `WITHDRAW_CONTEST` | `CONTESTED` | `ACTIVE` |
+| `CONFIRM` | `ACTIVE` | `RELEASED`, `CONFIRMED` |
+| `RECOGNIZE` | `CONTESTED`, `AWAITING_REPLACEMENT` | `RELEASED`, `RECOGNIZED` |
+| `REJECT_DESTINATION` | `CONTESTED` | `AWAITING_REPLACEMENT` |
+
+A decision whose outcome the hold already shows answers it unchanged, so a call left without an answer is replayed as
+it was; `CONTEST` alone always grows the version, so a decision made before it is stale. `RELEASED` with `SUPERSEDED` does not resume the payouts: another hold took over.
+
+| Event | Key (`EventRoutes`) | `event_id` | Aggregate key |
+|---|---|---|---|
+| `PayoutHoldChangedEvent` | `PAYMENTS_PAYOUT_HOLD_CHANGED_V1` (`payments.payout-hold.changed.v1`) | `pho:<payoutHoldId>:<version>` | `payout-hold:<merchantAccountId>` |
+
+| Value | `EmailTemplateType` | Sent by | When |
+|---|---|---|---|
+| 42 | `EMAIL_TEMPLATE_CHURCH_ACCESS_CHANGED` | church | a finance right is given or lost, an administrator is removed, or the church is handed over |
+| 43 | `EMAIL_TEMPLATE_PAYOUT_DESTINATION_CHANGED` | church | the bank account that receives the gifts changed |
+| 44 | `EMAIL_TEMPLATE_PAYOUT_CHANGE_CONTESTED` | church | someone does not recognise that account |
+| 45 | `EMAIL_TEMPLATE_PAYOUT_CHANGE_SETTLED` | church | the case is settled: the payouts resume, or the account must be corrected |
+
+The four go to the owner, the administrators and the finance holders, and 42 also to the person it concerns. Whoever
+lost one of these roles in the last 30 days gets the fact and its date alone.
+
+Adopting it: church holds both scopes already, so auth changes nothing. Communication ships the FR and EN templates of
+42 to 45 before church sends any. Church binds the key by name, in production, before payments publishes it, reads the
+hold back with `GetPayoutHold` and applies it only above the version it holds.
 
 ## Upgrading to 0.7.0
 

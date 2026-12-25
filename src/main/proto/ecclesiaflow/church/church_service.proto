@@ -112,7 +112,8 @@ message CheckAccountClosureRequest {
 }
 
 // Both lists empty means the account may close. Failures are reported through
-// the gRPC status, never in the response.
+// the gRPC status, never in the response. A church whose closure is requested, or
+// that is closed, is in neither list: nobody has to take it over.
 message CheckAccountClosureResponse {
   repeated string owned_church_ids = 1;
   // Churches where this user is the only active CHURCH_ADMIN.

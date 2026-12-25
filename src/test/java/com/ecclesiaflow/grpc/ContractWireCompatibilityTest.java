@@ -31,6 +31,10 @@ import com.ecclesiaflow.grpc.events.chat.ChatDomainEventsProto;
 import com.ecclesiaflow.grpc.events.chat.ChatMessagePostedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchActivatedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchAppointmentSettingsChangedEvent;
+import com.ecclesiaflow.grpc.events.church.ChurchClosedEvent;
+import com.ecclesiaflow.grpc.events.church.ChurchClosureCancelledEvent;
+import com.ecclesiaflow.grpc.events.church.ChurchClosureEventsProto;
+import com.ecclesiaflow.grpc.events.church.ChurchClosureRequestedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchDomainEventsProto;
 import com.ecclesiaflow.grpc.events.church.ChurchInvitationCreatedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchOwnershipTransferredEvent;
@@ -62,6 +66,7 @@ import com.ecclesiaflow.grpc.events.payments.PaymentRefundedEvent;
 import com.ecclesiaflow.grpc.events.payments.PaymentSucceededEvent;
 import com.ecclesiaflow.grpc.events.payments.PaymentsDomainEventsProto;
 import com.ecclesiaflow.grpc.events.payments.PayoutChangedEvent;
+import com.ecclesiaflow.grpc.events.payments.PayoutHoldChangedEvent;
 import com.ecclesiaflow.grpc.events.payments.ProviderStatusChangedEvent;
 import com.ecclesiaflow.grpc.members.MembersServiceProto;
 import com.ecclesiaflow.grpc.payments.PaymentsServiceProto;
@@ -122,7 +127,8 @@ class ContractWireCompatibilityTest {
             PaymentsDomainEventsProto.getDescriptor(),
             AppointmentsNoticeServiceProto.getDescriptor(),
             AppointmentsAdminServiceProto.getDescriptor(),
-            ChurchSuspensionEventsProto.getDescriptor());
+            ChurchSuspensionEventsProto.getDescriptor(),
+            ChurchClosureEventsProto.getDescriptor());
 
     private static final Path PROTO_ROOT = Path.of("src/main/proto");
 
@@ -239,7 +245,9 @@ class ContractWireCompatibilityTest {
                 ProviderStatusChangedEvent.class, AppointmentMoveRequestedEvent.class,
                 CalendarDelegateAddedEvent.class, CalendarDelegateRemovedEvent.class,
                 ChurchAppointmentSettingsChangedEvent.class,
-                ChurchSuspendedEvent.class, ChurchSuspensionLiftedEvent.class))
+                ChurchSuspendedEvent.class, ChurchSuspensionLiftedEvent.class,
+                ChurchClosureRequestedEvent.class, ChurchClosureCancelledEvent.class, ChurchClosedEvent.class,
+                PayoutHoldChangedEvent.class))
                 .extracting(Class::getName)
                 .containsExactly(
                         "com.ecclesiaflow.grpc.events.auth.SetupTokenIssuedEvent",
@@ -286,7 +294,11 @@ class ContractWireCompatibilityTest {
                         "com.ecclesiaflow.grpc.events.appointments.CalendarDelegateRemovedEvent",
                         "com.ecclesiaflow.grpc.events.church.ChurchAppointmentSettingsChangedEvent",
                         "com.ecclesiaflow.grpc.events.church.ChurchSuspendedEvent",
-                        "com.ecclesiaflow.grpc.events.church.ChurchSuspensionLiftedEvent");
+                        "com.ecclesiaflow.grpc.events.church.ChurchSuspensionLiftedEvent",
+                        "com.ecclesiaflow.grpc.events.church.ChurchClosureRequestedEvent",
+                        "com.ecclesiaflow.grpc.events.church.ChurchClosureCancelledEvent",
+                        "com.ecclesiaflow.grpc.events.church.ChurchClosedEvent",
+                        "com.ecclesiaflow.grpc.events.payments.PayoutHoldChangedEvent");
     }
 
     private static List<Descriptor> events() {
@@ -760,6 +772,15 @@ class ContractWireCompatibilityTest {
               34 EMAIL_TEMPLATE_PLATFORM_TEAM_CHANGE_PENDING
               35 EMAIL_TEMPLATE_PLATFORM_EVERYDAY_ACCOUNT_SET
               36 EMAIL_TEMPLATE_EVENT_PAYMENT_RECEIPT
+              37 EMAIL_TEMPLATE_CHURCH_CLOSING_MEMBER
+              38 EMAIL_TEMPLATE_CHURCH_CLOSING_LEADERS
+              39 EMAIL_TEMPLATE_CHURCH_CLOSING_REMINDER
+              40 EMAIL_TEMPLATE_CHURCH_REOPENED
+              41 EMAIL_TEMPLATE_CHURCH_CLOSED
+              42 EMAIL_TEMPLATE_CHURCH_ACCESS_CHANGED
+              43 EMAIL_TEMPLATE_PAYOUT_DESTINATION_CHANGED
+              44 EMAIL_TEMPLATE_PAYOUT_CHANGE_CONTESTED
+              45 EMAIL_TEMPLATE_PAYOUT_CHANGE_SETTLED
               reserved 1
               reserved 2
             enum ecclesiaflow.email.Priority
@@ -1249,6 +1270,8 @@ class ContractWireCompatibilityTest {
               ListPayoutLines ecclesiaflow.payments.ListPayoutLinesRequest -> ecclesiaflow.payments.ListPayoutLinesResponse
               GetProviderStatus ecclesiaflow.payments.GetProviderStatusRequest -> ecclesiaflow.payments.GetProviderStatusResponse
               ErasePayer ecclesiaflow.payments.ErasePayerRequest -> ecclesiaflow.payments.ErasePayerResponse
+              GetPayoutHold ecclesiaflow.payments.GetPayoutHoldRequest -> ecclesiaflow.payments.GetPayoutHoldResponse
+              DecidePayoutHold ecclesiaflow.payments.DecidePayoutHoldRequest -> ecclesiaflow.payments.DecidePayoutHoldResponse
             message ecclesiaflow.payments.MerchantAccount
               1 string merchant_account_id
               2 string merchant_ref
@@ -1361,6 +1384,21 @@ class ContractWireCompatibilityTest {
               7 string caller_reference
               8 string refund_id
               9 string dispute_id
+            message ecclesiaflow.payments.PayoutHold
+              1 string payout_hold_id
+              2 string merchant_account_id
+              3 string merchant_ref
+              4 string status
+              5 string release_reason
+              6 string destination_kind
+              7 string destination_last4
+              8 int64 detected_at_epoch_ms
+              9 int64 release_due_at_epoch_ms
+              10 bool payouts_suspended
+              11 bool paid_out
+              12 int64 released_at_epoch_ms
+              13 int64 version
+              14 int64 last_unchanged_at_epoch_ms
             message ecclesiaflow.payments.OpenMerchantAccountRequest
               1 string merchant_ref
               2 string country
@@ -1468,6 +1506,16 @@ class ContractWireCompatibilityTest {
               1 string payer_key
             message ecclesiaflow.payments.ErasePayerResponse
               1 int32 erased_payers
+            message ecclesiaflow.payments.GetPayoutHoldRequest
+              1 string payout_hold_id
+            message ecclesiaflow.payments.GetPayoutHoldResponse
+              1 ecclesiaflow.payments.PayoutHold payout_hold
+            message ecclesiaflow.payments.DecidePayoutHoldRequest
+              1 string payout_hold_id
+              2 string decision
+              3 int64 expected_version
+            message ecclesiaflow.payments.DecidePayoutHoldResponse
+              1 ecclesiaflow.payments.PayoutHold payout_hold
             file ecclesiaflow/events/payments/v1/payments_events.proto package ecclesiaflow.events.payments.v1 java_package com.ecclesiaflow.grpc.events.payments
             message ecclesiaflow.events.payments.v1.MerchantAccountChangedEvent
               1 string event_id
@@ -1571,6 +1619,17 @@ class ContractWireCompatibilityTest {
               3 string provider
               4 string status
               5 string previous_status
+            message ecclesiaflow.events.payments.v1.PayoutHoldChangedEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string merchant_account_id
+              4 string merchant_ref
+              5 string payout_hold_id
+              6 string status
+              7 string release_reason
+              8 bool payouts_suspended
+              9 int64 release_due_at_epoch_ms
+              10 int64 version
             file ecclesiaflow/appointments/appointments_notice_service.proto package ecclesiaflow.appointments java_package com.ecclesiaflow.grpc.appointments
             service ecclesiaflow.appointments.AppointmentsNoticeService
               GetNoticeDetails ecclesiaflow.appointments.GetNoticeDetailsRequest -> ecclesiaflow.appointments.GetNoticeDetailsResponse
@@ -1598,6 +1657,23 @@ class ContractWireCompatibilityTest {
               3 string church_id
               4 string reason_code
             message ecclesiaflow.events.church.v1.ChurchSuspensionLiftedEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string church_id
+              4 string reason_code
+            file ecclesiaflow/events/church/v1/church_closure_events.proto package ecclesiaflow.events.church.v1 java_package com.ecclesiaflow.grpc.events.church
+            message ecclesiaflow.events.church.v1.ChurchClosureRequestedEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string church_id
+              4 string reason_code
+              5 int64 due_at_epoch_ms
+            message ecclesiaflow.events.church.v1.ChurchClosureCancelledEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string church_id
+              4 string reason_code
+            message ecclesiaflow.events.church.v1.ChurchClosedEvent
               1 string event_id
               2 int64 occurred_at_epoch_ms
               3 string church_id
@@ -1650,7 +1726,11 @@ class ContractWireCompatibilityTest {
             payments.payment.disputed.v1 ecclesiaflow.events.payments.v1.PaymentDisputedEvent
             payments.payout.changed.v1 ecclesiaflow.events.payments.v1.PayoutChangedEvent
             payments.provider.status-changed.v1 ecclesiaflow.events.payments.v1.ProviderStatusChangedEvent
+            payments.payout-hold.changed.v1 ecclesiaflow.events.payments.v1.PayoutHoldChangedEvent
             church.church.suspended.v1 ecclesiaflow.events.church.v1.ChurchSuspendedEvent
             church.church.suspension-lifted.v1 ecclesiaflow.events.church.v1.ChurchSuspensionLiftedEvent
+            church.church.closure-requested.v1 ecclesiaflow.events.church.v1.ChurchClosureRequestedEvent
+            church.church.closure-cancelled.v1 ecclesiaflow.events.church.v1.ChurchClosureCancelledEvent
+            church.church.closed.v1 ecclesiaflow.events.church.v1.ChurchClosedEvent
             """;
 }
