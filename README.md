@@ -1045,7 +1045,7 @@ event id or account.
 | Change in 0.7.3 | Effect on a module that adopts nothing | Fix |
 |---|---|---|
 | `ChurchClosureRequestedEvent`, `ChurchClosureCancelledEvent` and `ChurchClosedEvent` (`events/church/v1/church_closure_events.proto`), with three `EventRoutes` constants | None | — |
-| `EmailTemplateType` 37 to 41 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+| `EmailTemplateType` 37 to 45 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
 | `PaymentsService.GetPayoutHold` and `DecidePayoutHold` | The payments service alone: its s2s scope registry refuses an RPC without a scope, so it does not start | Annotate both in the same upgrade, implemented or as stubs that answer `UNIMPLEMENTED` |
 | `PayoutHoldChangedEvent`, with its `EventRoutes` constant | None | — |
 
@@ -1098,8 +1098,19 @@ it was. `RELEASED` with `SUPERSEDED` does not resume the payouts: another hold t
 |---|---|---|---|
 | `PayoutHoldChangedEvent` | `PAYMENTS_PAYOUT_HOLD_CHANGED_V1` (`payments.payout-hold.changed.v1`) | `pho:<payoutHoldId>:<version>` | `payout-hold:<merchantAccountId>` |
 
-Adopting it: church holds both scopes already, so auth changes nothing. Church binds the key by name, in production,
-before payments publishes it, reads the hold back with `GetPayoutHold` and applies it only above the version it holds.
+| Value | `EmailTemplateType` | Sent by | When |
+|---|---|---|---|
+| 42 | `EMAIL_TEMPLATE_CHURCH_ACCESS_CHANGED` | church | a finance right is given or lost, an administrator is removed, or the church is handed over |
+| 43 | `EMAIL_TEMPLATE_PAYOUT_DESTINATION_CHANGED` | church | the bank account that receives the gifts changed |
+| 44 | `EMAIL_TEMPLATE_PAYOUT_CHANGE_CONTESTED` | church | someone does not recognise that account |
+| 45 | `EMAIL_TEMPLATE_PAYOUT_CHANGE_SETTLED` | church | the case is settled: the payouts resume, or the account must be corrected |
+
+The four go to the owner, the administrators and the finance holders, and 42 also to the person it concerns. Whoever
+lost one of these roles in the last 30 days gets the fact and its date alone.
+
+Adopting it: church holds both scopes already, so auth changes nothing. Communication ships the FR and EN templates of
+42 to 45 before church sends any. Church binds the key by name, in production, before payments publishes it, reads the
+hold back with `GetPayoutHold` and applies it only above the version it holds.
 
 ## Upgrading to 0.7.0
 

@@ -777,6 +777,10 @@ class ContractWireCompatibilityTest {
               39 EMAIL_TEMPLATE_CHURCH_CLOSING_REMINDER
               40 EMAIL_TEMPLATE_CHURCH_REOPENED
               41 EMAIL_TEMPLATE_CHURCH_CLOSED
+              42 EMAIL_TEMPLATE_CHURCH_ACCESS_CHANGED
+              43 EMAIL_TEMPLATE_PAYOUT_DESTINATION_CHANGED
+              44 EMAIL_TEMPLATE_PAYOUT_CHANGE_CONTESTED
+              45 EMAIL_TEMPLATE_PAYOUT_CHANGE_SETTLED
               reserved 1
               reserved 2
             enum ecclesiaflow.email.Priority
