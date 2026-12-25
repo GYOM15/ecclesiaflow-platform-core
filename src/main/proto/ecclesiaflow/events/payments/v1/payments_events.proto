@@ -3,7 +3,7 @@
 //
 // The service is generic and keeps nothing of its callers' projects: a merchant, a payer and a
 // caller reference are opaque strings the consumer resolves itself. No event carries a person's
-// name, address or card digits.
+// name or address, nor the digits of a card or of a bank account.
 //
 // An event never carries the authority to write money: it says what to read again. The signing
 // secret is the same in every module, so a consumer reads the payment back with
@@ -18,7 +18,9 @@
 // The publisher stages every event of a payment under the aggregate key "payment:<payment_id>", of a
 // merchant under "merchant:<merchant_account_id>", of a payout under "payout:<payout_id>" and of a
 // provider under "provider:<provider>", so paid, refunded and disputed reach a consumer in order and
-// a parked event holds back its own object alone.
+// a parked event holds back its own object alone. A merchant's payout holds share one key,
+// "payout-hold:<merchant_account_id>": the end of a superseded hold arrives before the hold that
+// took over.
 
 syntax = "proto3";
 
@@ -294,4 +296,38 @@ message ProviderStatusChangedEvent {
 
   // The status it left.
   string previous_status = 5;
+}
+
+// A hold on a merchant's payouts opened, changed or ended. The consumer reads the hold back with
+// PaymentsService.GetPayoutHold, the destination's digits included, and applies that answer only
+// above the version it holds: the event alone never says that payouts resume.
+message PayoutHoldChangedEvent {
+  option (ecclesiaflow.events.routing_keys) = "payments.payout-hold.changed.v1";
+
+  // "pho:<payout_hold_id>:<version>".
+  string event_id = 1;
+
+  // Milliseconds since Unix epoch (UTC) of the change.
+  int64 occurred_at_epoch_ms = 2;
+
+  string merchant_account_id = 3;
+  string merchant_ref = 4;
+  string payout_hold_id = 5;
+
+  // Open, never an enum: ACTIVE, CONTESTED, AWAITING_REPLACEMENT and RELEASED today, as
+  // PayoutHold.status says them. A value the consumer does not know is an open hold.
+  string status = 6;
+
+  // Open, never an enum: CONFIRMED, RECOGNIZED, EXPIRED and SUPERSEDED today, as
+  // PayoutHold.release_reason says them. Empty while the hold is open.
+  string release_reason = 7;
+
+  // The provider suspended the payouts for this hold.
+  bool payouts_suspended = 8;
+
+  // 0 when no due time is running.
+  int64 release_due_at_epoch_ms = 9;
+
+  // Strictly increasing per hold.
+  int64 version = 10;
 }

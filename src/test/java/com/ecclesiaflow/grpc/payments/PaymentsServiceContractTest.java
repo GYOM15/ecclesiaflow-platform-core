@@ -113,6 +113,26 @@ class PaymentsServiceContractTest {
         }
     }
 
+    @Nested
+    @DisplayName("Payout holds")
+    class PayoutHolds {
+
+        @Test
+        @DisplayName("A hold shows four digits of the new destination, never its number or a person")
+        void showsNoNumberNorPerson() {
+            assertThat(PayoutHold.getDescriptor().getFields()).extracting(FieldDescriptor::getName)
+                    .filteredOn(name -> name.matches(".*(destination|number|iban|account|ref|by|name|person).*"))
+                    .containsExactly("merchant_account_id", "merchant_ref", "destination_kind", "destination_last4");
+        }
+
+        @Test
+        @DisplayName("A decision names its hold and the version it was made on, never who made it")
+        void aDecisionNamesItsVersion() {
+            assertThat(DecidePayoutHoldRequest.getDescriptor().getFields()).extracting(FieldDescriptor::getName)
+                    .containsExactly("payout_hold_id", "decision", "expected_version");
+        }
+    }
+
     private static boolean isAmount(FieldDescriptor field) {
         return field.getName().endsWith("_minor");
     }

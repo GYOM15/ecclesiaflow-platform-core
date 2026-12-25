@@ -2,6 +2,7 @@ package com.ecclesiaflow.grpc.events.payments;
 
 import com.ecclesiaflow.grpc.events.EventOptionsProto;
 import com.ecclesiaflow.grpc.events.EventRoutes;
+import com.ecclesiaflow.grpc.payments.PayoutHold;
 import com.google.protobuf.Descriptors.Descriptor;
 import com.google.protobuf.Descriptors.FieldDescriptor;
 import com.google.protobuf.Descriptors.FieldDescriptor.JavaType;
@@ -36,7 +37,8 @@ class PaymentEventsTest {
             PaymentRefundedEvent.getDescriptor(), EventRoutes.PAYMENTS_PAYMENT_REFUNDED_V1,
             PaymentDisputedEvent.getDescriptor(), EventRoutes.PAYMENTS_PAYMENT_DISPUTED_V1,
             PayoutChangedEvent.getDescriptor(), EventRoutes.PAYMENTS_PAYOUT_CHANGED_V1,
-            ProviderStatusChangedEvent.getDescriptor(), EventRoutes.PAYMENTS_PROVIDER_STATUS_CHANGED_V1);
+            ProviderStatusChangedEvent.getDescriptor(), EventRoutes.PAYMENTS_PROVIDER_STATUS_CHANGED_V1,
+            PayoutHoldChangedEvent.getDescriptor(), EventRoutes.PAYMENTS_PAYOUT_HOLD_CHANGED_V1);
 
     private static final List<Descriptor> PAYMENT_EVENTS = List.of(
             PaymentSucceededEvent.getDescriptor(),
@@ -113,6 +115,22 @@ class PaymentEventsTest {
                             tuple(16, "respond_by_epoch_ms", JavaType.LONG),
                             tuple(17, "provider_dispute_ref", JavaType.STRING),
                             tuple(18, "dispute_provider_status", JavaType.STRING));
+        }
+
+        @Test
+        @DisplayName("A hold's event repeats the hold as GetPayoutHold answers it, less its destination")
+        void repeatsThePayoutHold() {
+            List<FieldDescriptor> ownFields = PayoutHoldChangedEvent.getDescriptor().getFields().stream()
+                    .filter(field -> field.getNumber() > 2).toList();
+
+            assertThat(ownFields).extracting(FieldDescriptor::getName).containsExactly(
+                    "merchant_account_id", "merchant_ref", "payout_hold_id", "status", "release_reason",
+                    "payouts_suspended", "release_due_at_epoch_ms", "version");
+            assertThat(ownFields).allSatisfy(field -> {
+                FieldDescriptor answered = PayoutHold.getDescriptor().findFieldByName(field.getName());
+                assertThat(answered).as(field.getName()).isNotNull();
+                assertThat(answered.getType()).as(field.getName()).isEqualTo(field.getType());
+            });
         }
 
         @Test
@@ -201,7 +219,7 @@ class PaymentEventsTest {
         }
 
         @Test
-        @DisplayName("The seven facts have seven distinct keys, all published by payments")
+        @DisplayName("The eight facts have eight distinct keys, all published by payments")
         void keysAreDistinct() {
             assertThat(ROUTING_KEYS.values()).containsExactlyInAnyOrder(
                     "payments.merchant-account.changed.v1",
@@ -210,7 +228,8 @@ class PaymentEventsTest {
                     "payments.payment.refunded.v1",
                     "payments.payment.disputed.v1",
                     "payments.payout.changed.v1",
-                    "payments.provider.status-changed.v1");
+                    "payments.provider.status-changed.v1",
+                    "payments.payout-hold.changed.v1");
         }
     }
 
@@ -231,7 +250,8 @@ class PaymentEventsTest {
                     "dsp:" + id + ":FUNDS_REINSTATED",
                     "dsp:" + id + ":FUNDS_WITHDRAWN",
                     "pyo:" + id + ":FAILED",
-                    "prv:" + "stripe" + ":" + Long.MAX_VALUE))
+                    "prv:" + "stripe" + ":" + Long.MAX_VALUE,
+                    "pho:" + id + ":" + Long.MAX_VALUE))
                     .allSatisfy(eventId -> assertThat(eventId).hasSizeLessThanOrEqualTo(EVENT_ID_MAX_LENGTH));
         }
     }
@@ -320,6 +340,27 @@ class PaymentEventsTest {
 
             assertThat(received).isEqualTo(sent);
             assertThat(received.getPayoutsEnabled()).isFalse();
+        }
+
+        @Test
+        @DisplayName("An open hold reads without a release reason, and one not enforced yet without a due time")
+        void openHoldSurvives() throws Exception {
+            PayoutHoldChangedEvent sent = PayoutHoldChangedEvent.newBuilder()
+                    .setEventId("pho:h1:1")
+                    .setOccurredAtEpochMs(1_798_000_000_000L)
+                    .setMerchantAccountId("m1")
+                    .setMerchantRef("tenant-1")
+                    .setPayoutHoldId("h1")
+                    .setStatus("ACTIVE")
+                    .setVersion(1)
+                    .build();
+
+            PayoutHoldChangedEvent received = PayoutHoldChangedEvent.parseFrom(sent.toByteArray());
+
+            assertThat(received).isEqualTo(sent);
+            assertThat(received.getReleaseReason()).isEmpty();
+            assertThat(received.getPayoutsSuspended()).isFalse();
+            assertThat(received.getReleaseDueAtEpochMs()).isZero();
         }
 
         @Test

@@ -595,7 +595,7 @@ generated classes and the `.proto` files.
 | `events/moderation/v1/moderation_events.proto` | chat, church and members, each under its own key (`ContentReportedEvent`, `ModerationActionTakenEvent`) | `com.ecclesiaflow.grpc.events.moderation` |
 | `events/billing/v1/billing_events.proto` | billing (`ChurchEntitlementChangedEvent`, `BillingNoticeEvent`) | `com.ecclesiaflow.grpc.events.billing` |
 | `events/appointments/v1/appointments_events.proto` | appointments (`AppointmentBookedEvent`, `AppointmentConfirmedEvent`, `AppointmentMovedEvent`, `AppointmentCancelledEvent`, `AppointmentReminderDueEvent`, `AppointmentMoveRequestedEvent`, `CalendarDelegateAddedEvent`, `CalendarDelegateRemovedEvent`) | `com.ecclesiaflow.grpc.events.appointments` |
-| `events/payments/v1/payments_events.proto` | payments (`MerchantAccountChangedEvent`, `PaymentSucceededEvent`, `PaymentFailedEvent`, `PaymentRefundedEvent`, `PaymentDisputedEvent`, `PayoutChangedEvent`, `ProviderStatusChangedEvent`) | `com.ecclesiaflow.grpc.events.payments` |
+| `events/payments/v1/payments_events.proto` | payments (`MerchantAccountChangedEvent`, `PaymentSucceededEvent`, `PaymentFailedEvent`, `PaymentRefundedEvent`, `PaymentDisputedEvent`, `PayoutChangedEvent`, `ProviderStatusChangedEvent`, `PayoutHoldChangedEvent`) | `com.ecclesiaflow.grpc.events.payments` |
 
 A module that calls or serves an RPC, or publishes or consumes an event, uses these classes. It
 keeps no `.proto` of its own and needs no protobuf plugin. Consumers bring `grpc-protobuf`
@@ -1046,6 +1046,8 @@ event id or account.
 |---|---|---|
 | `ChurchClosureRequestedEvent`, `ChurchClosureCancelledEvent` and `ChurchClosedEvent` (`events/church/v1/church_closure_events.proto`), with three `EventRoutes` constants | None | — |
 | `EmailTemplateType` 37 to 41 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
+| `PaymentsService.GetPayoutHold` and `DecidePayoutHold` | The payments service alone: its s2s scope registry refuses an RPC without a scope, so it does not start | Annotate both in the same upgrade, implemented or as stubs that answer `UNIMPLEMENTED` |
+| `PayoutHoldChangedEvent`, with its `EventRoutes` constant | None | — |
 
 | Event | Key (`EventRoutes`) | Published by | Consumed by |
 |---|---|---|---|
@@ -1069,6 +1071,35 @@ about that church, since other events travel under other keys. It erases on `Chu
 Adopting it: every consumer binds its keys by name, in production, before church publishes any of the three, and
 communication ships the FR and EN templates of 37 to 41 before church sends any, since it refuses a template type it
 has no mail for.
+
+### Payout holds
+
+The payments service holds a merchant's payouts back when their destination changes, until a person confirms it or a
+delay passes. It knows no person: church tells the people, checks who may decide, and sends what they decided.
+
+| RPC | Scope | Errors (gRPC status) |
+|---|---|---|
+| `GetPayoutHold` | `ef:payments:merchant:read` | `NOT_FOUND`, another caller's hold included |
+| `DecidePayoutHold` | `ef:payments:merchant:write` | `NOT_FOUND`; `INVALID_ARGUMENT` on an unknown decision; `FAILED_PRECONDITION` on a released hold, another version or a status the decision does not start from: read the hold again |
+
+| Decision | From | To |
+|---|---|---|
+| `EXTEND` | every open status, any version | the same, 7 days instead of 72 hours |
+| `CONTEST` | `ACTIVE`, any version | `CONTESTED` |
+| `WITHDRAW_CONTEST` | `CONTESTED` | `ACTIVE` |
+| `CONFIRM` | `ACTIVE` | `RELEASED`, `CONFIRMED` |
+| `RECOGNIZE` | `CONTESTED`, `AWAITING_REPLACEMENT` | `RELEASED`, `RECOGNIZED` |
+| `REJECT_DESTINATION` | `CONTESTED` | `AWAITING_REPLACEMENT` |
+
+A decision whose outcome the hold already shows answers it unchanged, so a call left without an answer is replayed as
+it was. `RELEASED` with `SUPERSEDED` does not resume the payouts: another hold took over.
+
+| Event | Key (`EventRoutes`) | `event_id` | Aggregate key |
+|---|---|---|---|
+| `PayoutHoldChangedEvent` | `PAYMENTS_PAYOUT_HOLD_CHANGED_V1` (`payments.payout-hold.changed.v1`) | `pho:<payoutHoldId>:<version>` | `payout-hold:<merchantAccountId>` |
+
+Adopting it: church holds both scopes already, so auth changes nothing. Church binds the key by name, in production,
+before payments publishes it, reads the hold back with `GetPayoutHold` and applies it only above the version it holds.
 
 ## Upgrading to 0.7.0
 

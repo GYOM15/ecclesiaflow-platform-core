@@ -68,6 +68,7 @@ public final class EventRoutes {
     public static final String PAYMENTS_PAYMENT_DISPUTED_V1 = "payments.payment.disputed.v1";
     public static final String PAYMENTS_PAYOUT_CHANGED_V1 = "payments.payout.changed.v1";
     public static final String PAYMENTS_PROVIDER_STATUS_CHANGED_V1 = "payments.provider.status-changed.v1";
+    public static final String PAYMENTS_PAYOUT_HOLD_CHANGED_V1 = "payments.payout-hold.changed.v1";
 
     private EventRoutes() {
     }
