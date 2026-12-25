@@ -564,6 +564,7 @@ class ContractWireCompatibilityTest {
             message ecclesiaflow.church.CheckAccountClosureResponse
               1 repeated string owned_church_ids
               2 repeated string last_admin_church_ids
+              3 bool erasure_withheld
             message ecclesiaflow.church.CanModerateGroupContentRequest
               1 string keycloak_user_id
               2 string church_id
