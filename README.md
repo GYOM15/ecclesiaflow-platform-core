@@ -1045,6 +1045,7 @@ event id or account.
 | Change in 0.7.3 | Effect on a module that adopts nothing | Fix |
 |---|---|---|
 | `ChurchClosureRequestedEvent`, `ChurchClosureCancelledEvent` and `ChurchClosedEvent` (`events/church/v1/church_closure_events.proto`), with three `EventRoutes` constants | None | — |
+| `EmailTemplateType` 37 to 41 | A `switch` expression over the enum with no `default` no longer compiles | Add the cases, or a `default` that refuses a template the module has no mail for |
 
 | Event | Key (`EventRoutes`) | Published by | Consumed by |
 |---|---|---|---|
@@ -1057,7 +1058,17 @@ church on `occurred_at_epoch_ms`, treats `ChurchClosedEvent` as final, and drops
 about that church, since other events travel under other keys. It erases on `ChurchClosedEvent` alone, never on
 `due_at_epoch_ms`. A closure and a suspension never lift one another.
 
-Adopting it: every consumer binds its keys by name, in production, before church publishes any of the three.
+| Value | `EmailTemplateType` | Sent by | To |
+|---|---|---|---|
+| 37 | `EMAIL_TEMPLATE_CHURCH_CLOSING_MEMBER` | church | each active member, when the closure is requested |
+| 38 | `EMAIL_TEMPLATE_CHURCH_CLOSING_LEADERS` | church | the owner, the administrators and the finance holders, when the closure is requested |
+| 39 | `EMAIL_TEMPLATE_CHURCH_CLOSING_REMINDER` | church | the owner and the finance holders, seven days before the end of the grace period |
+| 40 | `EMAIL_TEMPLATE_CHURCH_REOPENED` | church | the members told of the closure and the administrators, when the owner reopens the church |
+| 41 | `EMAIL_TEMPLATE_CHURCH_CLOSED` | church | the owner, the administrators and the finance holders, once the church is closed |
+
+Adopting it: every consumer binds its keys by name, in production, before church publishes any of the three, and
+communication ships the FR and EN templates of 37 to 41 before church sends any, since it refuses a template type it
+has no mail for.
 
 ## Upgrading to 0.7.0
 

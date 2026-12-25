@@ -80,6 +80,12 @@ enum EmailTemplateType {
   EMAIL_TEMPLATE_PLATFORM_EVERYDAY_ACCOUNT_SET = 35; // The team member's everyday account was recorded
   // A place is a purchase, not a gift: no thanks for a gift and never a word of tax, unlike 24.
   EMAIL_TEMPLATE_EVENT_PAYMENT_RECEIPT = 36;         // A card payment for an event place was received, on the church's behalf
+  // A church's closure. Service mails: they leave while the closure holds the church's campaigns and announcements.
+  EMAIL_TEMPLATE_CHURCH_CLOSING_MEMBER = 37;         // The church closes on a date, to each active member
+  EMAIL_TEMPLATE_CHURCH_CLOSING_LEADERS = 38;        // The same, to its owner, administrators and finance holders: what is left to do
+  EMAIL_TEMPLATE_CHURCH_CLOSING_REMINDER = 39;       // The date is near, to its owner and finance holders: the erasure has no way back
+  EMAIL_TEMPLATE_CHURCH_REOPENED = 40;               // The closure was cancelled, to the members told of it and the administrators
+  EMAIL_TEMPLATE_CHURCH_CLOSED = 41;                 // The church is closed, to its owner, administrators and finance holders: what is kept
 }
 
 // Request to send an email
