@@ -118,6 +118,11 @@ message CheckAccountClosureResponse {
   repeated string owned_church_ids = 1;
   // Churches where this user is the only active CHURCH_ADMIN.
   repeated string last_admin_church_ids = 2;
+  // A legal hold covers a church this user owns: once deactivated, the account
+  // keeps its identity past its own grace, until the hold is released. Read by
+  // members before it erases an account, never to refuse a deactivation. An
+  // older church never sets it.
+  bool erasure_withheld = 3;
 }
 
 // ============================================================================

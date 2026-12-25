@@ -1040,6 +1040,16 @@ event id or account.
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
 
+## Upgrading to 0.7.4
+
+| Change in 0.7.4 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `CheckAccountClosureResponse.erasure_withheld` | None | — |
+
+Church sets it while a legal hold covers a church the user owns. Members reads it before it erases a deactivated
+account and leaves the account whole until the hold is released; a deactivation is never refused for it. An older church
+leaves it false, so church is deployed before members for the hold to reach the account.
+
 ## Upgrading to 0.7.3
 
 | Change in 0.7.3 | Effect on a module that adopts nothing | Fix |
