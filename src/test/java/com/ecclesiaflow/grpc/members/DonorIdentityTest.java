@@ -38,6 +38,13 @@ class DonorIdentityTest {
     }
 
     @Test
+    @DisplayName("The contact of a finance letter carries an email and its language, and nothing a receipt prints")
+    void letterContactCarriesNothingElse() {
+        assertThat(GetFinanceLetterContactResponse.getDescriptor().getFields()).extracting(FieldDescriptor::getName)
+                .containsExactly("status", "email", "email_locale");
+    }
+
+    @Test
     @DisplayName("An identity sent without a structured address reads with the address absent, not empty")
     void absentAddressStaysAbsent() throws InvalidProtocolBufferException {
         DonorIdentity sent = DonorIdentity.newBuilder()

@@ -21,6 +21,12 @@ service MembersService {
   // still the donor of that year's gifts, so church guards the call by asking only for the donors
   // its own ledger holds. Scope ef:members:donor-identity:read, granted to church only.
   rpc GetDonorIdentities(GetDonorIdentitiesRequest) returns (GetDonorIdentitiesResponse);
+  // Where church's finances write to a person: a payment's receipt, a dispute, a recurring gift, the
+  // notice of an official receipt. Not scoped to the calling church, as GetDonorIdentities: whoever
+  // paid is owed the letter after leaving, so church asks only for a person its own books name. An
+  // RPC of its own, so what a receipt prints never travels with a contact, nor the reverse. Scope
+  // ef:members:donor-identity:read, granted to church only.
+  rpc GetFinanceLetterContact(GetFinanceLetterContactRequest) returns (GetFinanceLetterContactResponse);
 }
 
 message ConfirmationStatusRequest {
@@ -206,4 +212,21 @@ message PostalAddress {
   string postal_code = 5;
   // ISO 3166-1 alpha-2.
   string country_code = 6;
+}
+
+message GetFinanceLetterContactRequest {
+  string keycloak_user_id = 1;
+  // Required. Tenant of the calling church, for members' log and metric only: never a filter.
+  string caller_church_id = 2;
+}
+
+message GetFinanceLetterContactResponse {
+  // FOUND, ERASED (the person was anonymised) or NOT_FOUND. An open string: a caller reads any
+  // value but FOUND as nobody to write to.
+  string status = 1;
+  // Both fields below are empty unless status is FOUND.
+  string email = 2;
+  // Language of the person's emails (BCP-47). Empty when members knows none: the caller leaves
+  // SendEmailRequest.locale unset, which communication renders in French.
+  string email_locale = 3;
 }
