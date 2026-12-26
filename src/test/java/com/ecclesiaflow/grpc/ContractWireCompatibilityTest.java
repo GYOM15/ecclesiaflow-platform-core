@@ -613,6 +613,7 @@ class ContractWireCompatibilityTest {
               GetMemberContacts ecclesiaflow.members.GetMemberContactsRequest -> ecclesiaflow.members.GetMemberContactsResponse
               ProvisionMember ecclesiaflow.members.ProvisionMemberRequest -> ecclesiaflow.members.ProvisionMemberResponse
               GetDonorIdentities ecclesiaflow.members.GetDonorIdentitiesRequest -> ecclesiaflow.members.GetDonorIdentitiesResponse
+              GetFinanceLetterContact ecclesiaflow.members.GetFinanceLetterContactRequest -> ecclesiaflow.members.GetFinanceLetterContactResponse
             message ecclesiaflow.members.ConfirmationStatusRequest
               1 string email
             message ecclesiaflow.members.ConfirmationStatusResponse
@@ -685,6 +686,13 @@ class ContractWireCompatibilityTest {
               4 string region
               5 string postal_code
               6 string country_code
+            message ecclesiaflow.members.GetFinanceLetterContactRequest
+              1 string keycloak_user_id
+              2 string caller_church_id
+            message ecclesiaflow.members.GetFinanceLetterContactResponse
+              1 string status
+              2 string email
+              3 string email_locale
             enum ecclesiaflow.members.BaptismDeclaration
               0 BAPTISM_DECLARATION_UNSPECIFIED
               1 BAPTISM_DECLARATION_NOT_BAPTISED
