@@ -110,6 +110,9 @@ message SendEmailRequest {
   // The caller's name for this one mail, e.g. a receipt per payment: a retry after a lost answer must not send it
   // twice. Absent: every request is a new mail.
   optional string idempotency_key = 9;
+  // The church this mail is sent for, when it may leave from the church's own address: a payment's receipt, never a
+  // mail about an account. Absent, or for any other template: the platform's address.
+  optional string church_id = 10;
 }
 
 // Priority levels for email processing
