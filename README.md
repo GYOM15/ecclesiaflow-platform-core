@@ -589,7 +589,7 @@ generated classes and the `.proto` files.
 | `events/auth/v1/domain_events.proto` | auth (`SetupTokenIssuedEvent`, `ExistingAccountNoticeEvent`, `TwoFactorRemovedEvent`, `AccountSessionsRevokedEvent`) | `com.ecclesiaflow.grpc.events.auth` |
 | `events/church/v1/church_events.proto` | church (invitation, admission, removal, group events, `NotificationCreatedEvent`, `ChurchOwnershipTransferredEvent`, `ChurchActivatedEvent`, `MemberCapabilitiesChangedEvent`, `ChurchPublicIdentityChangedEvent`, `ChurchAppointmentSettingsChangedEvent`) | `com.ecclesiaflow.grpc.events.church` |
 | `events/church/v1/church_suspension_events.proto` | church (`ChurchSuspendedEvent`, `ChurchSuspensionLiftedEvent`) | `com.ecclesiaflow.grpc.events.church` |
-| `events/church/v1/church_closure_events.proto` | church (`ChurchClosureRequestedEvent`, `ChurchClosureCancelledEvent`, `ChurchClosedEvent`) | `com.ecclesiaflow.grpc.events.church` |
+| `events/church/v1/church_closure_events.proto` | church (`ChurchClosureRequestedEvent`, `ChurchClosureCancelledEvent`, `ChurchClosedEvent`, `ChurchClosedMemberNamesEvent`) | `com.ecclesiaflow.grpc.events.church` |
 | `events/members/v1/members_events.proto` | members (`MemberProfileChangedEvent`, `MemberAnonymizedEvent`, `MemberContactsErasedEvent`, `MemberDeactivatedEvent`, `MemberReactivatedEvent`, `MemberSuspendedEvent`, `MemberSuspensionLiftedEvent`) | `com.ecclesiaflow.grpc.events.members` |
 | `events/chat/v1/chat_events.proto` | chat (`ChatMessagePostedEvent`) | `com.ecclesiaflow.grpc.events.chat` |
 | `events/moderation/v1/moderation_events.proto` | chat, church and members, each under its own key (`ContentReportedEvent`, `ModerationActionTakenEvent`) | `com.ecclesiaflow.grpc.events.moderation` |
@@ -1039,6 +1039,19 @@ event id or account.
 | Error responses | `PlatformRestExceptionHandler` (lowest precedence, `ApiErrorResponse` with `errorCode`), `GrpcExceptionServerInterceptor`, `ExceptionClassifier` beans for module exceptions | `ecclesiaflow.platform.web.errors.enabled` |
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
+
+## Upgrading to 0.7.6
+
+| Change in 0.7.6 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `ChurchClosedMemberNamesEvent` (`events/church/v1/church_closure_events.proto`), with its `EventRoutes` constant | None | — |
+
+| Event | Key (`EventRoutes`) | Published by | Consumed by |
+|---|---|---|---|
+| `ChurchClosedMemberNamesEvent` | `CHURCH_CHURCH_CLOSED_MEMBER_NAMES_V1` (`church.church.closed-member-names.v1`) | church | chat alone |
+
+It carries people's names: no other module binds its key. Chat keeps the names of the people of the church's direct
+conversations, which stay readable once the directory is gone, and forgets one with its person's account.
 
 ## Upgrading to 0.7.5
 
