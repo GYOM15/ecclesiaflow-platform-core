@@ -701,6 +701,7 @@ class ContractWireCompatibilityTest {
               7 optional string locale
               8 optional string reply_to
               9 optional string idempotency_key
+              10 optional string church_id
             message ecclesiaflow.email.SendEmailResponse
               1 string email_id
               2 ecclesiaflow.email.Status status

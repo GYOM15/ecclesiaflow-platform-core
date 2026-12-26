@@ -1040,6 +1040,12 @@ event id or account.
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
 
+## Upgrading to 0.7.5
+
+| Change in 0.7.5 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `SendEmailRequest` carries an optional `church_id`, the church whose own address a payment's receipt may leave from | None: absent, the mail leaves from the platform's address | church names itself on the receipts it sends; communication reads it for those templates alone |
+
 ## Upgrading to 0.7.4
 
 | Change in 0.7.4 | Effect on a module that adopts nothing | Fix |
