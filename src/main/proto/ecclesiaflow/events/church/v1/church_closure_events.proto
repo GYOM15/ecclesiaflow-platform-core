@@ -7,7 +7,7 @@
 // Church stages a church's closure events under one aggregate key, apart from
 // its suspension events, so they arrive in order. A consumer ignores one no
 // newer than the last it applied, and any after ChurchClosedEvent, which is
-// final. A closure, the platform's suspension and billing's never lift one
+// final: only ChurchClosedMemberNamesEvent is taken whichever comes first. A closure, the platform's suspension and billing's never lift one
 // another: a consumer keeps one flag per cause.
 
 syntax = "proto3";
@@ -85,4 +85,34 @@ message ChurchClosedEvent {
 
   // Why the church closed: OWNER_REQUEST today. Open, never an enum.
   string reason_code = 4;
+}
+
+// Emitted in the same transaction as ChurchClosedEvent, before it and under the
+// same aggregate key. The directory goes with the church, while a direct
+// conversation stays readable to its two people: from these names chat keeps
+// those of the people of the church's direct conversations and drops the rest.
+// Chat alone binds this key. One message per batch of the church's members.
+message ChurchClosedMemberNamesEvent {
+  option (ecclesiaflow.events.routing_keys) = "church.church.closed-member-names.v1";
+
+  // church-closed-names:<church_id>:<batch, from 1>. Never published again after
+  // a restored backup: the names are gone from church by then.
+  string event_id = 1;
+
+  // Milliseconds since Unix epoch (UTC) at which the church was closed, as in
+  // its ChurchClosedEvent.
+  int64 occurred_at_epoch_ms = 2;
+
+  string church_id = 3;
+
+  // At most 500. A member without a name is left out.
+  repeated MemberName names = 4;
+
+  message MemberName {
+    // Keycloak sub, the chat participant's id.
+    string member_user_id = 1;
+
+    // As the church's directory showed it last.
+    string member_display_name = 2;
+  }
 }

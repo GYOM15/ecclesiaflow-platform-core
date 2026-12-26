@@ -13,7 +13,7 @@
 
     <groupId>com.ecclesiaflow</groupId>
     <artifactId>ecclesiaflow-platform-core</artifactId>
-    <version>0.7.5</version>
+    <version>0.7.6</version>
     <packaging>jar</packaging>
 
     <name>EcclesiaFlow Platform Core</name>

@@ -76,6 +76,25 @@ class ChurchClosureEventsTest {
                 .containsExactly(EventRoutes.CHURCH_CHURCH_CLOSURE_CANCELLED_V1);
         assertThat(routingKeys(ChurchClosedEvent.getDescriptor()))
                 .containsExactly(EventRoutes.CHURCH_CHURCH_CLOSED_V1);
+        assertThat(routingKeys(ChurchClosedMemberNamesEvent.getDescriptor()))
+                .containsExactly(EventRoutes.CHURCH_CHURCH_CLOSED_MEMBER_NAMES_V1);
+    }
+
+    @Test
+    @DisplayName("The names travel apart, on a key of their own: an id and a name each, nothing else of a person")
+    void memberNames() {
+        assertThat(ChurchClosedMemberNamesEvent.getDescriptor().getFields())
+                .extracting(FieldDescriptor::getName, FieldDescriptor::getNumber, FieldDescriptor::isRepeated)
+                .containsExactly(
+                        tuple("event_id", 1, false),
+                        tuple("occurred_at_epoch_ms", 2, false),
+                        tuple("church_id", 3, false),
+                        tuple("names", 4, true));
+        assertThat(ChurchClosedMemberNamesEvent.MemberName.getDescriptor().getFields())
+                .extracting(FieldDescriptor::getName, FieldDescriptor::getNumber, FieldDescriptor::getJavaType)
+                .containsExactly(
+                        tuple("member_user_id", 1, JavaType.STRING),
+                        tuple("member_display_name", 2, JavaType.STRING));
     }
 
     private static List<String> routingKeys(Descriptor event) {

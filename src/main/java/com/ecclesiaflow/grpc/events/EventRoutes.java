@@ -39,6 +39,7 @@ public final class EventRoutes {
     public static final String CHURCH_CHURCH_CLOSURE_REQUESTED_V1 = "church.church.closure-requested.v1";
     public static final String CHURCH_CHURCH_CLOSURE_CANCELLED_V1 = "church.church.closure-cancelled.v1";
     public static final String CHURCH_CHURCH_CLOSED_V1 = "church.church.closed.v1";
+    public static final String CHURCH_CHURCH_CLOSED_MEMBER_NAMES_V1 = "church.church.closed-member-names.v1";
 
     public static final String CHAT_MESSAGE_POSTED_V1 = "chat.message.posted.v1";
 

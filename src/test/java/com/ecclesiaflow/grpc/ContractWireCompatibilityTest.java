@@ -32,6 +32,7 @@ import com.ecclesiaflow.grpc.events.chat.ChatMessagePostedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchActivatedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchAppointmentSettingsChangedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchClosedEvent;
+import com.ecclesiaflow.grpc.events.church.ChurchClosedMemberNamesEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchClosureCancelledEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchClosureEventsProto;
 import com.ecclesiaflow.grpc.events.church.ChurchClosureRequestedEvent;
@@ -247,6 +248,7 @@ class ContractWireCompatibilityTest {
                 ChurchAppointmentSettingsChangedEvent.class,
                 ChurchSuspendedEvent.class, ChurchSuspensionLiftedEvent.class,
                 ChurchClosureRequestedEvent.class, ChurchClosureCancelledEvent.class, ChurchClosedEvent.class,
+                ChurchClosedMemberNamesEvent.class,
                 PayoutHoldChangedEvent.class))
                 .extracting(Class::getName)
                 .containsExactly(
@@ -298,6 +300,7 @@ class ContractWireCompatibilityTest {
                         "com.ecclesiaflow.grpc.events.church.ChurchClosureRequestedEvent",
                         "com.ecclesiaflow.grpc.events.church.ChurchClosureCancelledEvent",
                         "com.ecclesiaflow.grpc.events.church.ChurchClosedEvent",
+                        "com.ecclesiaflow.grpc.events.church.ChurchClosedMemberNamesEvent",
                         "com.ecclesiaflow.grpc.events.payments.PayoutHoldChangedEvent");
     }
 
@@ -1680,6 +1683,14 @@ class ContractWireCompatibilityTest {
               2 int64 occurred_at_epoch_ms
               3 string church_id
               4 string reason_code
+            message ecclesiaflow.events.church.v1.ChurchClosedMemberNamesEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string church_id
+              4 repeated ecclesiaflow.events.church.v1.ChurchClosedMemberNamesEvent.MemberName names
+            message ecclesiaflow.events.church.v1.ChurchClosedMemberNamesEvent.MemberName
+              1 string member_user_id
+              2 string member_display_name
             """;
 
     private static final String ROUTES = """
@@ -1734,5 +1745,6 @@ class ContractWireCompatibilityTest {
             church.church.closure-requested.v1 ecclesiaflow.events.church.v1.ChurchClosureRequestedEvent
             church.church.closure-cancelled.v1 ecclesiaflow.events.church.v1.ChurchClosureCancelledEvent
             church.church.closed.v1 ecclesiaflow.events.church.v1.ChurchClosedEvent
+            church.church.closed-member-names.v1 ecclesiaflow.events.church.v1.ChurchClosedMemberNamesEvent
             """;
 }
