@@ -585,6 +585,7 @@ generated classes and the `.proto` files.
 | `payments/payments_service.proto` | payments (`PaymentsService`) | `com.ecclesiaflow.grpc.payments` |
 | `appointments/appointments_notice_service.proto` | appointments (`AppointmentsNoticeService`) | `com.ecclesiaflow.grpc.appointments` |
 | `appointments/appointments_admin_service.proto` | appointments (`AppointmentsAdminService`) | `com.ecclesiaflow.grpc.appointments` |
+| `bible/bible_passage_service.proto` | bible (`BiblePassageService`) | `com.ecclesiaflow.grpc.bible` |
 | `events/event_options.proto` | the `(ecclesiaflow.events.routing_keys)` option | `com.ecclesiaflow.grpc.events` |
 | `events/auth/v1/domain_events.proto` | auth (`SetupTokenIssuedEvent`, `ExistingAccountNoticeEvent`, `TwoFactorRemovedEvent`, `AccountSessionsRevokedEvent`) | `com.ecclesiaflow.grpc.events.auth` |
 | `events/church/v1/church_events.proto` | church (invitation, admission, removal, group events, `NotificationCreatedEvent`, `ChurchOwnershipTransferredEvent`, `ChurchActivatedEvent`, `MemberCapabilitiesChangedEvent`, `ChurchPublicIdentityChangedEvent`, `ChurchAppointmentSettingsChangedEvent`) | `com.ecclesiaflow.grpc.events.church` |
@@ -1039,6 +1040,12 @@ event id or account.
 | Error responses | `PlatformRestExceptionHandler` (lowest precedence, `ApiErrorResponse` with `errorCode`), `GrpcExceptionServerInterceptor`, `ExceptionClassifier` beans for module exceptions | `ecclesiaflow.platform.web.errors.enabled` |
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
+
+## Upgrading to 0.7.8
+
+| Change in 0.7.8 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `BiblePassageService` (`ResolvePassage`, scope `ef:bible:passage:read`) is new | None | — |
 
 ## Upgrading to 0.7.6
 

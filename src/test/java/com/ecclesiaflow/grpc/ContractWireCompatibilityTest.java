@@ -3,6 +3,7 @@ package com.ecclesiaflow.grpc;
 import com.ecclesiaflow.grpc.appointments.AppointmentsAdminServiceProto;
 import com.ecclesiaflow.grpc.appointments.AppointmentsNoticeServiceProto;
 import com.ecclesiaflow.grpc.auth.AuthServiceProto;
+import com.ecclesiaflow.grpc.bible.BiblePassageServiceProto;
 import com.ecclesiaflow.grpc.billing.BillingCreditServiceProto;
 import com.ecclesiaflow.grpc.billing.BillingEntitlementServiceProto;
 import com.ecclesiaflow.grpc.church.ChurchServiceProto;
@@ -129,7 +130,8 @@ class ContractWireCompatibilityTest {
             AppointmentsNoticeServiceProto.getDescriptor(),
             AppointmentsAdminServiceProto.getDescriptor(),
             ChurchSuspensionEventsProto.getDescriptor(),
-            ChurchClosureEventsProto.getDescriptor());
+            ChurchClosureEventsProto.getDescriptor(),
+            BiblePassageServiceProto.getDescriptor());
 
     private static final Path PROTO_ROOT = Path.of("src/main/proto");
 
@@ -1699,6 +1701,31 @@ class ContractWireCompatibilityTest {
             message ecclesiaflow.events.church.v1.ChurchClosedMemberNamesEvent.MemberName
               1 string member_user_id
               2 string member_display_name
+            file ecclesiaflow/bible/bible_passage_service.proto package ecclesiaflow.bible java_package com.ecclesiaflow.grpc.bible
+            service ecclesiaflow.bible.BiblePassageService
+              ResolvePassage ecclesiaflow.bible.ResolvePassageRequest -> ecclesiaflow.bible.ResolvePassageResponse
+            message ecclesiaflow.bible.ResolvePassageRequest
+              1 ecclesiaflow.bible.VersionPassage passage
+              2 ecclesiaflow.bible.WrittenReference written
+              3 repeated string languages
+            message ecclesiaflow.bible.VersionPassage
+              1 string version_code
+              2 string passage
+            message ecclesiaflow.bible.WrittenReference
+              1 string text
+              2 string language
+            message ecclesiaflow.bible.ResolvePassageResponse
+              1 bool found
+              2 string address
+              3 repeated ecclesiaflow.bible.PassageText texts
+            message ecclesiaflow.bible.PassageText
+              1 string language
+              2 string version_code
+              3 string version_name
+              4 string passage
+              5 string reference
+              6 string text
+              7 string rights_notice
             """;
 
     private static final String ROUTES = """

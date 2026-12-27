@@ -1,0 +1,86 @@
+// Served by the Bible service. Field numbers and types are on the wire:
+// add fields, never renumber, retype or reuse one.
+
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.ecclesiaflow.grpc.bible";
+option java_outer_classname = "BiblePassageServiceProto";
+
+package ecclesiaflow.bible;
+
+// The words of a passage, for a caller that keeps them: what it shows must not
+// depend on this service being up, and a reader gets the verse in the language
+// they read. Versions number their verses differently, so the caller never
+// works out a reference in another version itself.
+service BiblePassageService {
+  // Scope ef:bible:passage:read, granted to the hosting project's module that
+  // publishes verses alone (church at Ecclify).
+  rpc ResolvePassage(ResolvePassageRequest) returns (ResolvePassageResponse);
+}
+
+message ResolvePassageRequest {
+  // Which passage, exactly one of the two; neither is INVALID_ARGUMENT.
+  oneof target {
+    // As a version numbers it.
+    VersionPassage passage = 1;
+
+    // As a person wrote it.
+    WrittenReference written = 2;
+  }
+
+  // BCP-47 primary languages wanted, one text each, at most ten. Repeats count
+  // once; a language no published version covers is left out of the answer.
+  repeated string languages = 3;
+}
+
+message VersionPassage {
+  // The version's code. Empty: the default version of the first language asked.
+  string version_code = 1;
+
+  // OSIS book, chapter, verses: "Rom.12.12", "Rom.12.12-15", in the numbering
+  // of that version.
+  string passage = 2;
+}
+
+message WrittenReference {
+  // "Jacques 5:15", "Ps 23.1-3".
+  string text = 1;
+
+  // The language it is written in, and whose default version numbers it.
+  string language = 2;
+}
+
+// found is false for a passage no version holds and for a written reference
+// that could not be read; every other field is then empty. An unknown or
+// withdrawn version code reads the same. Failures are reported through the
+// gRPC status, never in the response.
+message ResolvePassageResponse {
+  bool found = 1;
+
+  // Where the passage stands whatever the version, in the common numbering:
+  // "Ps.51.10". Two passages with the same address are the same verses.
+  string address = 2;
+
+  // One per language found, in the order asked. The version named by the
+  // request answers for its own language, the default version for the others.
+  repeated PassageText texts = 3;
+}
+
+message PassageText {
+  string language = 1;
+  string version_code = 2;
+  string version_name = 3;
+
+  // In this version's own numbering.
+  string passage = 4;
+
+  // Written for a reader, in this language: "Psaume 51:12".
+  string reference = 5;
+
+  // Plain text, verses joined by a space, without numbers nor headings.
+  string text = 6;
+
+  // To show wherever the text is. Empty: none required (public domain).
+  string rights_notice = 7;
+}
