@@ -13,7 +13,8 @@ package ecclesiaflow.billing;
 // carries: church and communication rebuild from it a projection the events
 // have not filled, at startup or for a church they hold nothing for.
 service BillingEntitlementService {
-  // Scope ef:billing:entitlement:read, granted to church and communication.
+  // Scope ef:billing:entitlement:read, granted to church, communication and
+  // presentation.
   rpc GetEntitlement(GetEntitlementRequest) returns (GetEntitlementResponse);
 }
 
@@ -38,4 +39,6 @@ message GetEntitlementResponse {
   bool sms_open = 8;
   optional int64 valid_until_epoch_ms = 9;
   string restriction_reason = 10;
+  bool modules_sold = 11;
+  repeated string modules = 12;
 }

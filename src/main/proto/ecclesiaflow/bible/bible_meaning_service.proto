@@ -1,0 +1,39 @@
+// Served by the Bible service. Field numbers and types are on the wire:
+// add fields, never renumber, retype or reuse one.
+
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.ecclesiaflow.grpc.bible";
+option java_outer_classname = "BibleMeaningServiceProto";
+
+package ecclesiaflow.bible;
+
+// What a text means, as the vector the Bible's own search uses: one model on
+// our servers serves every service that searches by meaning. The texts are
+// neither kept nor logged.
+service BibleMeaningService {
+  // Scope ef:bible:meaning:embed, granted to presentation. UNAVAILABLE while
+  // the model is not loaded: the caller searches by words.
+  rpc Embed(EmbedRequest) returns (EmbedResponse);
+}
+
+message EmbedRequest {
+  // One vector each, in this order: 1 to 32 texts of at most 2 000 characters,
+  // none blank. Anything else is INVALID_ARGUMENT.
+  repeated string texts = 1;
+
+  // Open, never an enum: QUESTION for what a person searches, PASSAGE for what
+  // is searched. The model reads the two differently; empty reads as PASSAGE.
+  string purpose = 2;
+}
+
+message EmbedResponse {
+  // Which model and size made them. Vectors of two different names are never
+  // compared: a caller that keeps them asks again when the name changes.
+  string model = 1;
+
+  // Signed bytes, normalized: the closeness of two is their dot product over
+  // the product of their lengths.
+  repeated bytes vectors = 2;
+}

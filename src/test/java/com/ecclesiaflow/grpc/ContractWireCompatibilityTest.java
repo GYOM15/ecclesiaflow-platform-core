@@ -3,6 +3,7 @@ package com.ecclesiaflow.grpc;
 import com.ecclesiaflow.grpc.appointments.AppointmentsAdminServiceProto;
 import com.ecclesiaflow.grpc.appointments.AppointmentsNoticeServiceProto;
 import com.ecclesiaflow.grpc.auth.AuthServiceProto;
+import com.ecclesiaflow.grpc.bible.BibleMeaningServiceProto;
 import com.ecclesiaflow.grpc.bible.BiblePassageServiceProto;
 import com.ecclesiaflow.grpc.billing.BillingCreditServiceProto;
 import com.ecclesiaflow.grpc.billing.BillingEntitlementServiceProto;
@@ -131,7 +132,8 @@ class ContractWireCompatibilityTest {
             AppointmentsAdminServiceProto.getDescriptor(),
             ChurchSuspensionEventsProto.getDescriptor(),
             ChurchClosureEventsProto.getDescriptor(),
-            BiblePassageServiceProto.getDescriptor());
+            BiblePassageServiceProto.getDescriptor(),
+            BibleMeaningServiceProto.getDescriptor());
 
     private static final Path PROTO_ROOT = Path.of("src/main/proto");
 
@@ -1055,6 +1057,8 @@ class ContractWireCompatibilityTest {
               10 bool sms_open
               11 optional int64 valid_until_epoch_ms
               12 string restriction_reason
+              13 bool modules_sold
+              14 repeated string modules
             message ecclesiaflow.events.billing.v1.BillingNoticeEvent
               1 string event_id
               2 int64 occurred_at_epoch_ms
@@ -1077,6 +1081,8 @@ class ContractWireCompatibilityTest {
               8 bool sms_open
               9 optional int64 valid_until_epoch_ms
               10 string restriction_reason
+              11 bool modules_sold
+              12 repeated string modules
             file ecclesiaflow/events/appointments/v1/appointments_events.proto package ecclesiaflow.events.appointments.v1 java_package com.ecclesiaflow.grpc.events.appointments
             message ecclesiaflow.events.appointments.v1.AppointmentBookedEvent
               1 string event_id
@@ -1726,6 +1732,15 @@ class ContractWireCompatibilityTest {
               5 string reference
               6 string text
               7 string rights_notice
+            file ecclesiaflow/bible/bible_meaning_service.proto package ecclesiaflow.bible java_package com.ecclesiaflow.grpc.bible
+            service ecclesiaflow.bible.BibleMeaningService
+              Embed ecclesiaflow.bible.EmbedRequest -> ecclesiaflow.bible.EmbedResponse
+            message ecclesiaflow.bible.EmbedRequest
+              1 repeated string texts
+              2 string purpose
+            message ecclesiaflow.bible.EmbedResponse
+              1 string model
+              2 repeated bytes vectors
             """;
 
     private static final String ROUTES = """
