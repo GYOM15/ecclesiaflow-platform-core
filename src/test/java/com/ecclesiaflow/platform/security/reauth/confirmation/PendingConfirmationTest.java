@@ -1,8 +1,6 @@
 package com.ecclesiaflow.platform.security.reauth.confirmation;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PendingConfirmationTest {
 
-    private final ObjectMapper json = JsonMapper.builder().addModule(new JavaTimeModule()).build();
+    private final ObjectMapper json = new ObjectMapper();
 
     @Test
     @DisplayName("is the body of ARCHITECTURE-MOBILE §4.11, its instant an ISO string")

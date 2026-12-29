@@ -214,7 +214,7 @@ class DelayedRetryIntegrationTest {
         listener.setAdviceChain(
                 new VerifyingListenerAdvice(verifier, null,
                         new DelayedRetryVerifier(signer, stamp, topologies, true, FRESHNESS, clock)),
-                RetryInterceptorBuilder.stateless().maxAttempts(1).recoverer(recoverer).build());
+                RetryInterceptorBuilder.stateless().maxRetries(0).recoverer(recoverer).build());
         listener.setMessageListener(message -> {
             deliveries.add(new Delivery(message, clock.millis()));
             if (calls.incrementAndGet() <= failures) {

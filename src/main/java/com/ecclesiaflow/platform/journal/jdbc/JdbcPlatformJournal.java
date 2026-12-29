@@ -4,8 +4,8 @@ import com.ecclesiaflow.platform.journal.JournalLine;
 import com.ecclesiaflow.platform.journal.PlatformJournal;
 import com.ecclesiaflow.platform.journal.entry.JournalEntry;
 import com.ecclesiaflow.platform.journal.events.JournalEvents;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.IllegalTransactionStateException;
@@ -67,7 +67,7 @@ public class JdbcPlatformJournal implements PlatformJournal {
     private String detailsJson(JournalEntry entry) {
         try {
             return json.writeValueAsString(entry.details());
-        } catch (JsonProcessingException impossible) {
+        } catch (JacksonException impossible) {
             throw new IllegalStateException("A map of strings always serializes", impossible);
         }
     }

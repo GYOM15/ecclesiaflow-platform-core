@@ -3,14 +3,15 @@ package com.ecclesiaflow.platform.web.text.autoconfigure;
 import com.ecclesiaflow.platform.error.autoconfigure.PlatformErrorAutoConfiguration;
 import com.ecclesiaflow.platform.error.web.autoconfigure.PlatformWebErrorAutoConfiguration;
 import com.ecclesiaflow.platform.time.autoconfigure.PlatformClockAutoConfiguration;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JacksonModule;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
-import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
-import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
+import org.springframework.boot.http.converter.autoconfigure.HttpMessageConvertersAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
@@ -83,7 +84,7 @@ class PlatformTextInputGuardAutoConfigurationTest {
     void leavesTheSharedMapperAlone() {
         runner.run(context -> {
             ObjectMapper shared = context.getBean(ObjectMapper.class);
-            assertThat(shared.getRegisteredModuleIds()).doesNotContain("ecclesiaflow-text-input-guard");
+            assertThat(shared.registeredModules()).extracting(JacksonModule::getModuleName).doesNotContain("ecclesiaflow-text-input-guard");
             assertThat(shared.readValue("{\"title\":\"a\\u202eb\",\"body\":\"\"}", Announcement.class).title())
                     .isEqualTo("a‮b");
         });

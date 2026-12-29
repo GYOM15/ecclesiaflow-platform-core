@@ -49,7 +49,8 @@ class PlatformOutboxAutoConfigurationImportTest {
         return new SpringApplicationBuilder(application)
                 .web(WebApplicationType.NONE)
                 .properties(properties)
-                .properties("spring.main.banner-mode=off", "spring.sql.init.mode=never")
+                .properties("spring.main.banner-mode=off", "spring.sql.init.mode=never",
+                        "spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect")
                 .run();
     }
 

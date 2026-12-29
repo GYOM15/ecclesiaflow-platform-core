@@ -9,8 +9,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.assertj.AssertableWebApplicationContext;
@@ -57,11 +57,11 @@ class PlatformRateLimitValidationAutoConfigurationTest {
     }
 
     // Hides the Redis clients the library's own Redis IT needs: without them,
-    // RedisAutoConfiguration creates no connection factory, as in a module without Redis.
+    // DataRedisAutoConfiguration creates no connection factory, as in a module without Redis.
     private final WebApplicationContextRunner withoutRedis = new WebApplicationContextRunner()
             .withClassLoader(new FilteredClassLoader("io.lettuce.core", "redis.clients.jedis"))
             .withConfiguration(AutoConfigurations.of(
-                    WebMvcAutoConfiguration.class, RedisAutoConfiguration.class))
+                    WebMvcAutoConfiguration.class, DataRedisAutoConfiguration.class))
             .withConfiguration(AutoConfigurations.of(declaredRateLimitAutoConfigurations()));
 
     private final WebApplicationContextRunner runner =

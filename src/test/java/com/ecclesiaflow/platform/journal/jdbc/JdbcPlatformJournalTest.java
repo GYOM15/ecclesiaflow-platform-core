@@ -5,7 +5,7 @@ import com.ecclesiaflow.platform.journal.entry.JournalActor;
 import com.ecclesiaflow.platform.journal.entry.JournalEntry;
 import com.ecclesiaflow.platform.journal.entry.JournalOutcome;
 import com.ecclesiaflow.platform.journal.events.JournalEvents;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

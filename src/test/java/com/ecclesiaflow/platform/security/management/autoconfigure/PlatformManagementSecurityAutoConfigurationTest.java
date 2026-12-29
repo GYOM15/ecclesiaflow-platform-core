@@ -8,11 +8,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
-import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -27,7 +28,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -69,7 +70,7 @@ class PlatformManagementSecurityAutoConfigurationTest {
         @Bean(CHAIN)
         @Order(Ordered.HIGHEST_PRECEDENCE)
         SecurityFilterChain managementSecurityFilterChain(HttpSecurity http) throws Exception {
-            return http.securityMatcher(new AntPathRequestMatcher("/module-actuator/**"))
+            return http.securityMatcher(PathPatternRequestMatcher.pathPattern("/module-actuator/**"))
                     .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                     .build();
         }
@@ -149,8 +150,8 @@ class PlatformManagementSecurityAutoConfigurationTest {
         void bootDefaultsWithoutModuleChain() {
             new WebApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(WebMvcAutoConfiguration.class,
-                            SecurityAutoConfiguration.class, UserDetailsServiceAutoConfiguration.class,
-                            ManagementWebSecurityAutoConfiguration.class,
+                            SecurityAutoConfiguration.class, ServletWebSecurityAutoConfiguration.class,
+                            UserDetailsServiceAutoConfiguration.class, ManagementWebSecurityAutoConfiguration.class,
                             PlatformManagementSecurityAutoConfiguration.class))
                     .withPropertyValues("server.port=8080", "management.server.port=9097")
                     .run(context -> {

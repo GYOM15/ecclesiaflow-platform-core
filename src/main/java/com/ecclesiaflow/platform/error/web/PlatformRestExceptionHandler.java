@@ -88,7 +88,7 @@ public abstract class PlatformRestExceptionHandler {
             return internalError(ex, request);
         }
         List<ApiValidationError> errors = new ArrayList<>();
-        for (ParameterValidationResult result : ex.getAllValidationResults()) {
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
             String parameter = parameterName(result);
             for (MessageSourceResolvable error : result.getResolvableErrors()) {
                 String path = error instanceof FieldError field ? parameter + "." + field.getField() : parameter;
@@ -184,12 +184,12 @@ public abstract class PlatformRestExceptionHandler {
         if (ex instanceof ErrorResponse framework) {
             HttpStatusCode status = framework.getStatusCode();
             String detail = framework.getBody().getDetail();
-            String message = StringUtils.hasText(detail) ? detail : reasonOf(status);
+            String message = StringUtils.hasText(detail) ? detail : StatusWords.reason(status);
             return answer(ex, status, codeFor(status), message, framework.getHeaders(), request);
         }
         ResponseStatus annotated = AnnotatedElementUtils.findMergedAnnotation(ex.getClass(), ResponseStatus.class);
         if (annotated != null) {
-            String message = StringUtils.hasText(annotated.reason()) ? annotated.reason() : reasonOf(annotated.code());
+            String message = StringUtils.hasText(annotated.reason()) ? annotated.reason() : StatusWords.reason(annotated.code());
             return answer(ex, annotated.code(), codeFor(annotated.code()), message, new HttpHeaders(), request);
         }
         ErrorCategory category = categories.resolve(ex);
@@ -264,13 +264,7 @@ public abstract class PlatformRestExceptionHandler {
         if (status.value() == HttpStatus.INTERNAL_SERVER_ERROR.value()) {
             return INTERNAL_ERROR;
         }
-        HttpStatus known = HttpStatus.resolve(status.value());
-        return known != null ? known.name() : "HTTP_" + status.value();
-    }
-
-    private static String reasonOf(HttpStatusCode status) {
-        HttpStatus known = HttpStatus.resolve(status.value());
-        return known != null ? known.getReasonPhrase() : "Error";
+        return StatusWords.code(status);
     }
 
     private static String messageFor(ErrorCategory category) {

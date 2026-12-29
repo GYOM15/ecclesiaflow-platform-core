@@ -1,5 +1,6 @@
 package com.ecclesiaflow.platform.rpc.s2s.outbound;
 
+import tools.jackson.core.JacksonException;
 import com.ecclesiaflow.platform.rpc.s2s.S2sProperties;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -95,7 +96,7 @@ class S2sTokenClientTest {
         assertThatThrownBy(() -> new S2sTokenClient(props).fetchToken())
                 .isInstanceOf(S2sTokenException.class)
                 .hasMessageContaining("invalid JSON")
-                .hasCauseInstanceOf(IOException.class);
+                .hasCauseInstanceOf(JacksonException.class);
     }
 
     @Test

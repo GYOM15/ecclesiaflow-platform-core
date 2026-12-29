@@ -1,8 +1,8 @@
 package com.ecclesiaflow.platform.messaging.outbox.jdbc;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 
@@ -19,7 +19,7 @@ final class HeadersJson {
     static String write(Map<String, String> headers) {
         try {
             return MAPPER.writeValueAsString(headers);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Outbox headers could not be written as JSON", e);
         }
     }
@@ -30,7 +30,7 @@ final class HeadersJson {
         }
         try {
             return MAPPER.readValue(json, TEXT_MAP);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Outbox headers column does not hold a JSON object of text values", e);
         }
     }

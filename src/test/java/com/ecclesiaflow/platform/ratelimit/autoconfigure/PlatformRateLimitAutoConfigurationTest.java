@@ -7,7 +7,7 @@ import nl.altindag.log.LogCaptor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -25,7 +25,7 @@ class PlatformRateLimitAutoConfigurationTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withBean(RedisConnectionFactory.class, () -> mock(RedisConnectionFactory.class))
             .withConfiguration(AutoConfigurations.of(
-                    RedisAutoConfiguration.class, PlatformRateLimitAutoConfiguration.class));
+                    DataRedisAutoConfiguration.class, PlatformRateLimitAutoConfiguration.class));
 
     @Test
     @DisplayName("a RateLimiter exists once Redis is on the classpath")
@@ -44,7 +44,7 @@ class PlatformRateLimitAutoConfigurationTest {
             new ApplicationContextRunner()
                     .withBean(RedisConnectionFactory.class, () -> unreachable)
                     .withConfiguration(AutoConfigurations.of(
-                            RedisAutoConfiguration.class, PlatformRateLimitAutoConfiguration.class))
+                            DataRedisAutoConfiguration.class, PlatformRateLimitAutoConfiguration.class))
                     .run(context -> {
                         assertThat(context).hasSingleBean(RateLimitEventListener.class);
                         context.getBean(RateLimiter.class)

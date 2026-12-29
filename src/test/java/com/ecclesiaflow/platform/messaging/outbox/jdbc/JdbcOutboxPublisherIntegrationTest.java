@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -39,7 +39,7 @@ class JdbcOutboxPublisherIntegrationTest {
             null, "event-1", Map.of("__TypeId__", "com.ecclesiaflow.grpc.events.chat.MemberAdmittedEvent"));
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = OutboxPostgres.container();
+    private static final PostgreSQLContainer POSTGRES = OutboxPostgres.container();
 
     private static DataSource dataSource;
     private static JdbcTemplate jdbc;

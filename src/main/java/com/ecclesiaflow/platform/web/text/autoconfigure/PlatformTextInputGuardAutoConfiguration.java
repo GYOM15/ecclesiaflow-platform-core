@@ -1,17 +1,15 @@
 package com.ecclesiaflow.platform.web.text.autoconfigure;
 
 import com.ecclesiaflow.platform.web.text.TextInputGuardModule;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
-import org.springframework.http.converter.HttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.HttpMessageConverters;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-
-import java.util.List;
 
 /**
  * Guards the bodies the API reads, and only them: the guard lives in the MVC converters' own copy of the mapper,
@@ -19,7 +17,7 @@ import java.util.List;
  */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnClass({ObjectMapper.class, WebMvcConfigurer.class})
+@ConditionalOnClass({JsonMapper.class, WebMvcConfigurer.class})
 @ConditionalOnProperty(prefix = "ecclesiaflow.platform.web.text-input-guard", name = "enabled",
         havingValue = "true", matchIfMissing = true)
 public class PlatformTextInputGuardAutoConfiguration {
@@ -28,18 +26,21 @@ public class PlatformTextInputGuardAutoConfiguration {
     public WebMvcConfigurer textInputGuardConverters() {
         return new WebMvcConfigurer() {
             @Override
-            public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
+            public void configureMessageConverters(HttpMessageConverters.ServerBuilder converters) {
                 // A new converter in the same place: the shared one also serves the HTTP clients built from it.
-                converters.replaceAll(converter -> converter instanceof MappingJackson2HttpMessageConverter json
-                        ? guarded(json)
-                        : converter);
+                // Its exact class: Spring Data's subclass stands first and claims projections only, a plain converter
+                // in its place would write every String answer as JSON.
+                converters.configureMessageConvertersList(list -> list.replaceAll(converter ->
+                        converter.getClass() == JacksonJsonHttpMessageConverter.class
+                                ? guarded((JacksonJsonHttpMessageConverter) converter)
+                                : converter));
             }
         };
     }
 
-    private static MappingJackson2HttpMessageConverter guarded(MappingJackson2HttpMessageConverter json) {
-        ObjectMapper mapper = json.getObjectMapper().copy().registerModule(new TextInputGuardModule());
-        MappingJackson2HttpMessageConverter guarded = new MappingJackson2HttpMessageConverter(mapper);
+    private static JacksonJsonHttpMessageConverter guarded(JacksonJsonHttpMessageConverter json) {
+        JsonMapper mapper = json.getMapper().rebuild().addModule(new TextInputGuardModule()).build();
+        JacksonJsonHttpMessageConverter guarded = new JacksonJsonHttpMessageConverter(mapper);
         guarded.setSupportedMediaTypes(json.getSupportedMediaTypes());
         return guarded;
     }

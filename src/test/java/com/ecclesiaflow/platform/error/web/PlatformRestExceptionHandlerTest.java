@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.core.MethodParameter;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -34,7 +35,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -163,7 +164,7 @@ class PlatformRestExceptionHandlerTest {
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new PlatformRestExceptionHandler(categories, Clock.fixed(NOW, ZoneOffset.UTC)) {
                 })
-                .setMessageConverters(new StringHttpMessageConverter(), new MappingJackson2HttpMessageConverter())
+                .setMessageConverters(new StringHttpMessageConverter(), new JacksonJsonHttpMessageConverter())
                 .build();
         logs.start();
         logger.addAppender(logs);
@@ -198,7 +199,7 @@ class PlatformRestExceptionHandlerTest {
         @DisplayName("a missing static resource is 404")
         void noResource() throws Exception {
             failNextWith(null);
-            controller.checked = new NoResourceFoundException(HttpMethod.GET, "favicon.ico");
+            controller.checked = new NoResourceFoundException(HttpMethod.GET, "/favicon.ico", "favicon.ico");
 
             mvc.perform(get("/members/" + UUID.randomUUID()))
                     .andExpect(status().isNotFound())
@@ -344,17 +345,26 @@ class PlatformRestExceptionHandlerTest {
                     .andExpect(jsonPath("$.errors[1].code").value("PasswordsMatch"));
         }
 
+        private static ParameterValidationResult result(MethodParameter parameter, List<MessageSourceResolvable> errors) {
+            return new ParameterValidationResult(parameter, "", errors, null, null, null, (error, type) -> null);
+        }
+
         @Test
         @DisplayName("an invalid controller method parameter")
         void invalidParameter() throws Exception {
             MethodParameter name = new MethodParameter(MembersController.class.getMethod("validated", String.class), 0);
             name.initParameterNameDiscovery(new org.springframework.core.DefaultParameterNameDiscoverer());
-            ParameterValidationResult blank = new ParameterValidationResult(name, "", List.of(
+            ParameterValidationResult blank = result(name, List.of(
                     new DefaultMessageSourceResolvable(new String[]{"NotBlank.name", "NotBlank"}, "must not be blank")));
-            ParameterValidationResult nested = new ParameterValidationResult(name, "", List.of(
+            ParameterValidationResult nested = result(name, List.of(
                     new FieldError("name", "first", null, false, new String[]{"Size"}, null, "too long")));
-            MethodParameter unnamed = new MethodParameter(MembersController.class.getMethod("validated", String.class), 0);
-            ParameterValidationResult anonymous = new ParameterValidationResult(unnamed, "", List.of(
+            MethodParameter unnamed = new MethodParameter(MembersController.class.getMethod("validated", String.class), 0) {
+                @Override
+                public String getParameterName() {
+                    return null;
+                }
+            };
+            ParameterValidationResult anonymous = result(unnamed, List.of(
                     new DefaultMessageSourceResolvable(new String[]{"Pattern"}, "bad format")));
             failNextWith(new HandlerMethodValidationException(MethodValidationResult.create(controller,
                     name.getMethod(), List.of(blank, nested, anonymous),
@@ -376,7 +386,7 @@ class PlatformRestExceptionHandlerTest {
         @DisplayName("an invalid return value is the server's fault: 500, not 400")
         void invalidReturnValue() throws Exception {
             MethodParameter returned = new MethodParameter(MembersController.class.getMethod("validated", String.class), -1);
-            ParameterValidationResult invalid = new ParameterValidationResult(returned, "", List.of(
+            ParameterValidationResult invalid = result(returned, List.of(
                     new DefaultMessageSourceResolvable(new String[]{"NotBlank"}, "must not be blank")));
             failNextWith(new HandlerMethodValidationException(
                     MethodValidationResult.create(controller, returned.getMethod(), List.of(invalid))));

@@ -1,9 +1,9 @@
 package com.ecclesiaflow.platform.journal.jdbc;
 
 import com.ecclesiaflow.platform.journal.JournalLine;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.RowMapper;
 
 import java.sql.Array;
@@ -61,7 +61,7 @@ final class JournalLineRowMapper implements RowMapper<JournalLine> {
     private Map<String, String> details(String text) throws SQLException {
         try {
             return json.readValue(text, DETAILS);
-        } catch (JsonProcessingException unreadable) {
+        } catch (JacksonException unreadable) {
             throw new SQLException("A journal line's details are not the flat JSON object the journal writes",
                     unreadable);
         }

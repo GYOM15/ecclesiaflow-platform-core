@@ -89,7 +89,7 @@ public final class HexagonalArchitectureRules {
     public static ArchRule domainIsFrameworkFree(String basePackage) {
         return noClasses().that().resideInAPackage(layer(basePackage, "business.domain"))
                 .should().dependOnClassesThat(transportOrPersistenceTypes()
-                        .or(resideInAnyPackage("org.springframework..", "com.fasterxml.jackson.."))
+                        .or(resideInAnyPackage("org.springframework..", "com.fasterxml.jackson..", "tools.jackson.."))
                         .as("Spring, Jackson, JPA, gRPC or Feign types"))
                 .because("the domain and its ports stay plain Java")
                 .allowEmptyShould(true);

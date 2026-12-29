@@ -7,13 +7,13 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.5</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
     <groupId>com.ecclesiaflow</groupId>
     <artifactId>ecclesiaflow-platform-core</artifactId>
-    <version>0.7.9-SNAPSHOT</version>
+    <version>0.8.0</version>
     <packaging>jar</packaging>
 
     <name>EcclesiaFlow Platform Core</name>
@@ -59,15 +59,12 @@
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- GitHub's runners moved to a Docker that refuses API 1.32; 1.21.4 negotiates the version, Boot 3.5.5 pins 1.21.3. -->
-        <testcontainers.version>1.21.4</testcontainers.version>
-
-        <grpc.version>1.65.1</grpc.version>
-        <!-- protoc and the runtime move together: generated code refuses an older runtime. -->
-        <protobuf.version>4.28.2</protobuf.version>
+        <!-- Spring Boot manages both; protoc and its plugin follow, since generated code refuses an older runtime. -->
+        <grpc.version>${grpc-java.version}</grpc.version>
+        <protobuf.version>${protobuf-java.version}</protobuf.version>
         <awssdk.version>2.55.11</awssdk.version>
         <twelvemonkeys.version>3.12.0</twelvemonkeys.version>
-        <archunit.version>1.3.0</archunit.version>
+        <archunit.version>1.5.1</archunit.version>
     </properties>
 
     <dependencies>
@@ -75,6 +72,52 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+        <!-- The technologies' own auto-configurations, which ours run after. Optional: a module brings those it uses. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-data-redis</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-hibernate</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-jackson</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-jdbc</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-micrometer-metrics</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-security</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-security-oauth2-resource-server</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-transaction</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webmvc</artifactId>
+            <optional>true</optional>
         </dependency>
         <!-- Rate limiting. Both OPTIONAL: a module that limits nothing must not be
              made to carry Redis or Spring MVC, and the autoconfiguration below is
@@ -112,7 +155,7 @@
 
         <!-- JSON parsing for the token endpoint response -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
 
@@ -285,12 +328,6 @@
             <version>${grpc.version}</version>
             <scope>test</scope>
         </dependency>
-        <!-- Services get it from spring-boot-starter-web; the error contract tests need it here. -->
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-            <scope>test</scope>
-        </dependency>
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>mockwebserver</artifactId>
@@ -316,6 +353,16 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-rabbitmq</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>io.micrometer</groupId>
             <artifactId>micrometer-registry-prometheus</artifactId>
             <scope>test</scope>
@@ -334,12 +381,12 @@
         <!-- The outbox's SQL relies on PostgreSQL row locking; its integration tests run on a real server. -->
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>postgresql</artifactId>
+            <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>junit-jupiter</artifactId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -361,7 +408,7 @@
         </extensions>
         <plugins>
             <!-- A version property that lowers a BOM-managed library fails the build here
-                 instead of shipping. Ranges ban anything older than Spring Boot 3.5.5's. -->
+                 instead of shipping. Ranges ban anything older than Spring Boot 4.2.1's. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
@@ -376,7 +423,7 @@
                                 <bannedDependencies>
                                     <searchTransitive>true</searchTransitive>
                                     <excludes>
-                                        <exclude>org.testcontainers:*:[,1.21.3)</exclude>
+                                        <exclude>org.testcontainers:*:[,2.0.5)</exclude>
                                     </excludes>
                                     <message>A dependency was resolved BELOW the version the Spring Boot BOM manages. This almost always means a &lt;*.version&gt; property is pinned in this pom and is downgrading the BOM. Remove the pin rather than raising it here.</message>
                                 </bannedDependencies>
@@ -384,7 +431,7 @@
                                 <bannedDependencies>
                                     <searchTransitive>false</searchTransitive>
                                     <excludes>
-                                        <exclude>org.projectlombok:lombok:[,1.18.38)</exclude>
+                                        <exclude>org.projectlombok:lombok:[,1.18.48)</exclude>
                                     </excludes>
                                     <message>A direct dependency is BELOW the version the Spring Boot BOM manages. Remove the &lt;*.version&gt; pin rather than raising it here.</message>
                                 </bannedDependencies>
