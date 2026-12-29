@@ -8,7 +8,6 @@ import com.ecclesiaflow.platform.ratelimit.web.RateLimitInterceptor;
 import com.ecclesiaflow.platform.ratelimit.web.RateLimitSubjectResolver;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,7 +22,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * DataRedisAutoConfiguration no StringRedisTemplate exists, so no RateLimiter would ever be created.
  * {@code ecclesiaflow.rate-limit.enabled=false} is for tests without Redis, never for production.
  */
-@AutoConfiguration(after = DataRedisAutoConfiguration.class)
+@AutoConfiguration(afterName = "org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration")
 @ConditionalOnClass({StringRedisTemplate.class, WebMvcConfigurer.class})
 @ConditionalOnProperty(prefix = "ecclesiaflow.rate-limit", name = "enabled",
         havingValue = "true", matchIfMissing = true)

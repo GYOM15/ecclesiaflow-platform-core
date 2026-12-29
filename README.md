@@ -586,6 +586,7 @@ generated classes and the `.proto` files.
 | `appointments/appointments_notice_service.proto` | appointments (`AppointmentsNoticeService`) | `com.ecclesiaflow.grpc.appointments` |
 | `appointments/appointments_admin_service.proto` | appointments (`AppointmentsAdminService`) | `com.ecclesiaflow.grpc.appointments` |
 | `bible/bible_passage_service.proto` | bible (`BiblePassageService`) | `com.ecclesiaflow.grpc.bible` |
+| `bible/bible_meaning_service.proto` | bible (`BibleMeaningService`) | `com.ecclesiaflow.grpc.bible` |
 | `events/event_options.proto` | the `(ecclesiaflow.events.routing_keys)` option | `com.ecclesiaflow.grpc.events` |
 | `events/auth/v1/domain_events.proto` | auth (`SetupTokenIssuedEvent`, `ExistingAccountNoticeEvent`, `TwoFactorRemovedEvent`, `AccountSessionsRevokedEvent`) | `com.ecclesiaflow.grpc.events.auth` |
 | `events/church/v1/church_events.proto` | church (invitation, admission, removal, group events, `NotificationCreatedEvent`, `ChurchOwnershipTransferredEvent`, `ChurchActivatedEvent`, `MemberCapabilitiesChangedEvent`, `ChurchPublicIdentityChangedEvent`, `ChurchAppointmentSettingsChangedEvent`) | `com.ecclesiaflow.grpc.events.church` |
@@ -1040,6 +1041,14 @@ event id or account.
 | Error responses | `PlatformRestExceptionHandler` (lowest precedence, `ApiErrorResponse` with `errorCode`), `GrpcExceptionServerInterceptor`, `ExceptionClassifier` beans for module exceptions | `ecclesiaflow.platform.web.errors.enabled` |
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
+
+## Upgrading to 0.8.1
+
+| Change in 0.8.1 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| `BibleMeaningService` (`Embed`, scope `ef:bible:meaning:embed`, called by presentation) is new | None | — |
+| `ChurchEntitlementChangedEvent` and `GetEntitlementResponse` say which modules are sold and open (`modules_sold`, `modules`) | None: `modules_sold` is false until billing sells one, and every module is open | — |
+| The idempotency, rate-limit and e-mail code auto-configurations name Spring Boot's by name | None; a module without JPA or Redis on its class path no longer needs them to start | — |
 
 ## Upgrading to 0.8.0
 

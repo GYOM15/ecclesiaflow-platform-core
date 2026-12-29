@@ -65,6 +65,14 @@ message ChurchEntitlementChangedEvent {
   // Why access is restricted or suspended. Open, never an enum: UNPAID and
   // DISPUTE today. Empty under any other status.
   string restriction_reason = 12;
+
+  // Whether modules are sold beside the plan. False, an older billing's answer
+  // included: every module is open, whatever modules says.
+  bool modules_sold = 13;
+
+  // The modules open to the church, a trial's included. Open, never an enum:
+  // SERMONS and PROJECTION today.
+  repeated string modules = 14;
 }
 
 // Something the church's billing holders should know. Church notifies every
