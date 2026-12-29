@@ -15,7 +15,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import java.util.List;
@@ -33,8 +33,8 @@ import java.util.stream.Stream;
  * {@code managementSecurityFilterChain} takes precedence.</p>
  */
 @AutoConfiguration(afterName = {
-        "org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration",
-        "org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration"})
+        "org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration",
+        "org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration"})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnClass(name = {
         "org.springframework.boot.actuate.autoconfigure.web.server.ManagementPortType",
@@ -57,7 +57,7 @@ public class PlatformManagementSecurityAutoConfiguration {
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public SecurityFilterChain managementSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher(new AntPathRequestMatcher(ACTUATOR_BASE + "/**"))
+                .securityMatcher(PathPatternRequestMatcher.pathPattern(ACTUATOR_BASE + "/**"))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(anonymousPaths()).permitAll()
                         .anyRequest().authenticated())
@@ -71,8 +71,7 @@ public class PlatformManagementSecurityAutoConfiguration {
     }
 
     // Paths, not EndpointRequest: endpoint ids resolve in the child context, which this chain, built
-    // in the parent, cannot see, so the matcher would claim nothing. Ant matchers, not strings: with
-    // two dispatcher servlets a string becomes an MVC matcher that fails at request time.
+    // in the parent, cannot see, so the matcher would claim nothing.
     private static RequestMatcher[] anonymousPaths() {
         return ANONYMOUS_ENDPOINTS.stream()
                 .flatMap(id -> switch (id) {
@@ -82,7 +81,7 @@ public class PlatformManagementSecurityAutoConfiguration {
                     case "journalhead" -> Stream.of(ACTUATOR_BASE + "/journalhead", ACTUATOR_BASE + "/journalhead/*");
                     default -> Stream.of(ACTUATOR_BASE + "/" + id);
                 })
-                .map(AntPathRequestMatcher::new)
+                .map(PathPatternRequestMatcher::pathPattern)
                 .toArray(RequestMatcher[]::new);
     }
 }

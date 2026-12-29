@@ -2,7 +2,7 @@ package com.ecclesiaflow.platform.webhooks.bodylimit;
 
 import com.ecclesiaflow.platform.error.web.ApiErrorResponse;
 import com.ecclesiaflow.platform.web.trace.TraceparentFilter;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;

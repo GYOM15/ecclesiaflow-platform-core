@@ -4,7 +4,7 @@ import com.ecclesiaflow.platform.journal.JournalLine;
 import com.ecclesiaflow.platform.journal.query.JournalPage;
 import com.ecclesiaflow.platform.journal.query.JournalQuery;
 import com.ecclesiaflow.platform.journal.query.JournalReader;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.sql.Timestamp;

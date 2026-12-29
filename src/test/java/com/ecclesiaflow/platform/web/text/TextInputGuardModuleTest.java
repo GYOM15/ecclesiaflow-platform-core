@@ -1,6 +1,7 @@
 package com.ecclesiaflow.platform.web.text;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,7 @@ class TextInputGuardModuleTest {
     record Event(String title, List<Item> items, List<String> tags, Map<String, String> notes, int seats) {
     }
 
-    private final ObjectMapper mapper = new ObjectMapper().registerModule(new TextInputGuardModule());
+    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().addModule(new TextInputGuardModule()).build();
 
     @Test
     @DisplayName("every string of the body is guarded, in records, lists and maps alike")

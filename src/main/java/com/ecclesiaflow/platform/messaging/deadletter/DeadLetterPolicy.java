@@ -1,7 +1,7 @@
 package com.ecclesiaflow.platform.messaging.deadletter;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,7 +44,7 @@ public record DeadLetterPolicy(String queue, String deadLetterExchange, String d
     private String definitionJson() {
         try {
             return JSON.writeValueAsString(definition());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("A map of strings always writes as JSON", e);
         }
     }

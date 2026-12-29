@@ -88,7 +88,7 @@ public abstract class PlatformRestExceptionHandler {
             return internalError(ex, request);
         }
         List<ApiValidationError> errors = new ArrayList<>();
-        for (ParameterValidationResult result : ex.getAllValidationResults()) {
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
             String parameter = parameterName(result);
             for (MessageSourceResolvable error : result.getResolvableErrors()) {
                 String path = error instanceof FieldError field ? parameter + "." + field.getField() : parameter;

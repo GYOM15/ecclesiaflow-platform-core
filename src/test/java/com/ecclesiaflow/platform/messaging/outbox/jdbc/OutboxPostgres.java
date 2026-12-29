@@ -6,7 +6,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import javax.sql.DataSource;
@@ -17,12 +17,12 @@ final class OutboxPostgres {
     private OutboxPostgres() {
     }
 
-    static PostgreSQLContainer<?> container() {
-        return new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"));
+    static PostgreSQLContainer container() {
+        return new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"));
     }
 
     // A connection per call, so concurrent relays really hold separate transactions.
-    static DataSource dataSource(PostgreSQLContainer<?> postgres) {
+    static DataSource dataSource(PostgreSQLContainer postgres) {
         return new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
     }
 

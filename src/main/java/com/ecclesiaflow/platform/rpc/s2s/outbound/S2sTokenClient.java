@@ -1,8 +1,9 @@
 package com.ecclesiaflow.platform.rpc.s2s.outbound;
 import com.ecclesiaflow.platform.rpc.s2s.S2sProperties;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.net.URI;
@@ -69,10 +70,10 @@ public class S2sTokenClient {
         JsonNode json;
         try {
             json = JSON.readTree(response.body());
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new S2sTokenException("Token endpoint returned invalid JSON", e);
         }
-        String accessToken = json.path("access_token").asText(null);
+        String accessToken = json.path("access_token").asString(null);
         long expiresIn = json.path("expires_in").asLong(0L);
         if (accessToken == null || expiresIn <= 0L) {
             throw new S2sTokenException("Token endpoint response missing access_token or expires_in");
@@ -86,8 +87,8 @@ public class S2sTokenClient {
             return "unknown";
         }
         try {
-            return JSON.readTree(body).path("error").asText("unknown");
-        } catch (IOException e) {
+            return JSON.readTree(body).path("error").asString("unknown");
+        } catch (JacksonException e) {
             return "unparseable";
         }
     }

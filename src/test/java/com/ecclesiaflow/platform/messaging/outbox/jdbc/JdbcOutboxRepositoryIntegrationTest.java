@@ -15,7 +15,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -52,7 +52,7 @@ class JdbcOutboxRepositoryIntegrationTest {
     private static final String MEMBER_8 = "chat.group:42:member:8";
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES = OutboxPostgres.container();
+    private static final PostgreSQLContainer POSTGRES = OutboxPostgres.container();
 
     private static DataSource dataSource;
     private static JdbcTemplate jdbc;

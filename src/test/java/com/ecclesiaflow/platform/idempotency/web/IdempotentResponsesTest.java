@@ -19,7 +19,7 @@ class IdempotentResponsesTest {
         ResponseEntity<String> response = IdempotentResponses.created(CreationOutcome.created(7), id -> "comment-" + id);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(response.getHeaders().containsKey(IdempotencyHeaders.REPLAYED)).isFalse();
+        assertThat(response.getHeaders().containsHeader(IdempotencyHeaders.REPLAYED)).isFalse();
         assertThat(response.getBody()).isEqualTo("comment-7");
     }
 
@@ -44,7 +44,7 @@ class IdempotentResponsesTest {
                 .location(location).body("message");
 
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(created.getHeaders().containsKey(IdempotencyHeaders.REPLAYED)).isFalse();
+        assertThat(created.getHeaders().containsHeader(IdempotencyHeaders.REPLAYED)).isFalse();
         assertThat(replayed.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(replayed.getHeaders().getFirst(IdempotencyHeaders.REPLAYED)).isEqualTo("true");
         assertThat(replayed.getHeaders().getFirst(HttpHeaders.LOCATION)).isEqualTo("/messages/7");

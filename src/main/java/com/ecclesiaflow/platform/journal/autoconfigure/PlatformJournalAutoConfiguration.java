@@ -13,7 +13,7 @@ import com.ecclesiaflow.platform.journal.jdbc.JdbcPlatformJournal;
 import com.ecclesiaflow.platform.journal.privilege.JournalPrivilegeCheck;
 import com.ecclesiaflow.platform.journal.query.JournalReader;
 import com.ecclesiaflow.platform.journal.retention.JournalRetention;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;

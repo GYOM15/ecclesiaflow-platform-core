@@ -5,7 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.security.SecurityProperties;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -77,7 +77,7 @@ class PlatformWebhookBodyLimitAutoConfigurationTest {
             assertThat(registration.getFilter()).isInstanceOf(WebhookBodyLimitFilter.class);
             assertThat(registration.getOrder())
                     .isEqualTo(WebhookBodyLimitFilter.ORDER)
-                    .isLessThan(SecurityProperties.DEFAULT_FILTER_ORDER);
+                    .isLessThan(SecurityFilterProperties.DEFAULT_FILTER_ORDER);
             MockMvc mvc = mvc(registration);
             mvc.perform(post("/payments/webhooks/test").content(new byte[262_144]))
                     .andExpect(status().isOk()).andExpect(content().string("262144"));

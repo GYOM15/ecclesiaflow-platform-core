@@ -18,7 +18,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.boot.autoconfigure.security.SecurityProperties;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.ApplicationEventPublisher;
@@ -67,13 +67,13 @@ public class SurfaceScopeAuthorizationAutoConfiguration {
             SurfaceProperties properties,
             ApplicationEventPublisher events,
             ObjectProvider<MeterRegistry> meterRegistry,
-            ObjectProvider<SecurityProperties> security) {
+            ObjectProvider<SecurityFilterProperties> security) {
         SurfaceAuthorizationFilter filter = new SurfaceAuthorizationFilter(surfaces,
                 new OperatingClients(properties.getOperatingClients()), properties.getMode(), events,
                 meterRegistry.getIfAvailable());
         FilterRegistrationBean<SurfaceAuthorizationFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setName("surfaceAuthorizationFilter");
-        registration.setOrder(security.getIfAvailable(SecurityProperties::new).getFilter().getOrder() + 1);
+        registration.setOrder(security.getIfAvailable(SecurityFilterProperties::new).getOrder() + 1);
         return registration;
     }
 

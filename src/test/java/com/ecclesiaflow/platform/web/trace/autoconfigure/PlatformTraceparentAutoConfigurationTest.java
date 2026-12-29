@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.http.HttpMessageConvertersAutoConfiguration;
-import org.springframework.boot.autoconfigure.security.SecurityProperties;
-import org.springframework.boot.autoconfigure.web.servlet.DispatcherServletAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
+import org.springframework.boot.http.converter.autoconfigure.HttpMessageConvertersAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
+import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -109,7 +109,7 @@ class PlatformTraceparentAutoConfigurationTest {
             assertThat(registration.getFilter()).isInstanceOf(TraceparentFilter.class);
             assertThat(registration.getOrder())
                     .isEqualTo(TraceparentFilter.ORDER)
-                    .isLessThan(SecurityProperties.DEFAULT_FILTER_ORDER);
+                    .isLessThan(SecurityFilterProperties.DEFAULT_FILTER_ORDER);
             assertThat(registration.isEnabled()).isTrue();
         });
     }

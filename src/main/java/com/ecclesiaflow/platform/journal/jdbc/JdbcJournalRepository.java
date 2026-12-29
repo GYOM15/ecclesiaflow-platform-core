@@ -3,7 +3,7 @@ package com.ecclesiaflow.platform.journal.jdbc;
 import com.ecclesiaflow.platform.journal.JournalHead;
 import com.ecclesiaflow.platform.journal.JournalLine;
 import com.ecclesiaflow.platform.journal.JournalRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
