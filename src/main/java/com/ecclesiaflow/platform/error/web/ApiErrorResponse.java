@@ -2,7 +2,6 @@ package com.ecclesiaflow.platform.error.web;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 
 import java.time.Instant;
@@ -28,9 +27,7 @@ public record ApiErrorResponse(
 
     public static ApiErrorResponse of(Instant timestamp, HttpStatusCode status, String errorCode,
                                       String message, String path) {
-        HttpStatus known = HttpStatus.resolve(status.value());
-        String reason = known != null ? known.getReasonPhrase() : "Error";
-        return new ApiErrorResponse(timestamp, status.value(), reason, errorCode, message, path, null);
+        return new ApiErrorResponse(timestamp, status.value(), StatusWords.reason(status), errorCode, message, path, null);
     }
 
     public ApiErrorResponse withErrors(List<ApiValidationError> fieldErrors) {

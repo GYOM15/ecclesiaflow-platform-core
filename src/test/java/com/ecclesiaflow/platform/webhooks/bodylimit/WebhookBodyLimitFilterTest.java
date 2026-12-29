@@ -232,7 +232,7 @@ class WebhookBodyLimitFilterTest {
             assertThat(response.getHeader("Connection")).isEqualTo("close");
             assertThat(body.get("timestamp").asText()).isEqualTo("2026-11-20T12:00:00Z");
             assertThat(body.get("status").asInt()).isEqualTo(413);
-            assertThat(body.get("error").asText()).isEqualTo("Content Too Large");
+            assertThat(body.get("error").asText()).isEqualTo("Payload Too Large");
             assertThat(body.get("errorCode").asText()).isEqualTo(WebhookBodyLimitFilter.ERROR_CODE);
             assertThat(body.get("message").asText()).isEqualTo("The body exceeds 64 bytes.");
             assertThat(body.get("path").asText()).isEqualTo(ROUTE);
