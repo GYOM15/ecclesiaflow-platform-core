@@ -27,7 +27,7 @@ Shared platform library for EcclesiaFlow backend modules. Main concerns:
 
 - **Artifact**: `com.ecclesiaflow:ecclesiaflow-platform-core` — the current version is declared in [`pom.xml`](pom.xml) (development head as `X.Y.Z-SNAPSHOT`, releases pinned as `X.Y.Z`)
 - **Java**: 21
-- **Spring Boot**: 3.5.5 (auto-configuration via starter pattern)
+- **Spring Boot**: 4.2.1 (auto-configuration via starter pattern)
 - **Renamed in 0.3.0** from `ecclesiaflow-platform-rpc` to reflect the broader
   scope. Its packages took their current names in 0.7.0 (see
   [Upgrading to 0.7.0](#upgrading-to-070)).
@@ -1040,6 +1040,17 @@ event id or account.
 | Error responses | `PlatformRestExceptionHandler` (lowest precedence, `ApiErrorResponse` with `errorCode`), `GrpcExceptionServerInterceptor`, `ExceptionClassifier` beans for module exceptions | `ecclesiaflow.platform.web.errors.enabled` |
 | Clock | A UTC `Clock` bean, unless the module declares one | — |
 | Architecture | `HexagonalArchitectureRules.check("<base package>")`, run from a module test with ArchUnit in test scope | — |
+
+## Upgrading to 0.8.0
+
+0.8 is the line of Spring Boot 4.2 and Jackson 3. A module still on Spring Boot 3 stays on 0.7: neither jar runs under the
+other.
+
+| Change in 0.8.0 | Effect on a module that adopts nothing | Fix |
+|---|---|---|
+| Built on Spring Boot 4.2.1, Spring Security 7, Jackson 3 (`tools.jackson`), Tomcat 11 | Does not compile under Spring Boot 3 | Move the module to Spring Boot 4.2 with this release |
+| `InPlaceRetry.of(attempts, firstDelay, multiplier, maxDelay)` | None | Replace the module's own bounded retry; `attempts` counts every try, where Spring now counts the retries alone |
+| `gRPC` and `protobuf` follow the versions Spring Boot manages | A module pinning an older `grpc.version` or `protobuf.version` refuses the generated contracts at runtime | Remove both pins |
 
 ## Upgrading to 0.7.8
 
