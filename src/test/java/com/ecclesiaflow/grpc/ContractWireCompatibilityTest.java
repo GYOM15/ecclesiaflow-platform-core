@@ -555,6 +555,7 @@ class ContractWireCompatibilityTest {
               CheckBillingRight ecclesiaflow.church.CheckBillingRightRequest -> ecclesiaflow.church.CheckBillingRightResponse
               GetBillingProfile ecclesiaflow.church.GetBillingProfileRequest -> ecclesiaflow.church.GetBillingProfileResponse
               GetMemberLeaders ecclesiaflow.church.GetMemberLeadersRequest -> ecclesiaflow.church.GetMemberLeadersResponse
+              ListMemberGroups ecclesiaflow.church.ListMemberGroupsRequest -> ecclesiaflow.church.ListMemberGroupsResponse
             message ecclesiaflow.church.OnSignupCompletedRequest
               1 string user_id
               2 string church_id
@@ -603,6 +604,11 @@ class ContractWireCompatibilityTest {
               1 string church_id
               2 string owner_user_id
               3 repeated string admin_user_ids
+            message ecclesiaflow.church.ListMemberGroupsRequest
+              1 string church_id
+              2 string user_id
+            message ecclesiaflow.church.ListMemberGroupsResponse
+              1 repeated string group_ids
             enum ecclesiaflow.church.ActivationStatus
               0 ACTIVATION_STATUS_UNSPECIFIED
               1 ACTIVATED

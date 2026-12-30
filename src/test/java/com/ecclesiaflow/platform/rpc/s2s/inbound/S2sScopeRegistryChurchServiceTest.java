@@ -11,6 +11,8 @@ import com.ecclesiaflow.grpc.church.GetBillingProfileRequest;
 import com.ecclesiaflow.grpc.church.GetBillingProfileResponse;
 import com.ecclesiaflow.grpc.church.GetMemberLeadersRequest;
 import com.ecclesiaflow.grpc.church.GetMemberLeadersResponse;
+import com.ecclesiaflow.grpc.church.ListMemberGroupsRequest;
+import com.ecclesiaflow.grpc.church.ListMemberGroupsResponse;
 import com.ecclesiaflow.grpc.church.OnSignupCompletedRequest;
 import com.ecclesiaflow.grpc.church.OnSignupCompletedResponse;
 import com.ecclesiaflow.grpc.church.RepublishActiveMembershipsRequest;
@@ -36,6 +38,7 @@ class S2sScopeRegistryChurchServiceTest {
                 .hasMessageContaining("ecclesiaflow.church.ChurchService/CheckBillingRight")
                 .hasMessageContaining("ecclesiaflow.church.ChurchService/GetBillingProfile")
                 .hasMessageContaining("ecclesiaflow.church.ChurchService/GetMemberLeaders")
+                .hasMessageContaining("ecclesiaflow.church.ChurchService/ListMemberGroups")
                 .hasMessageNotContaining("ecclesiaflow.church.ChurchService/CanModerateGroupContent");
     }
 
@@ -49,9 +52,27 @@ class S2sScopeRegistryChurchServiceTest {
     }
 
     @Test
+    @DisplayName("a church build that serves every RPC but ListMemberGroups does not start")
+    void churchServiceWithoutListMemberGroups() {
+        assertThatThrownBy(() -> new S2sScopeRegistry(List.of(new ChurchServiceBeforeSharedSongs())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ecclesiaflow.church.ChurchService/ListMemberGroups")
+                .hasMessageNotContaining("ecclesiaflow.church.ChurchService/GetMemberLeaders");
+    }
+
+    @Test
+    @DisplayName("ListMemberGroups is keyed by its full gRPC name, with the scope only presentation holds")
+    void churchServiceWithListMemberGroups() {
+        S2sScopeRegistry reg = new S2sScopeRegistry(List.of(new ChurchServiceWithSharedSongs()));
+
+        assertThat(reg.requiredScope("ecclesiaflow.church.ChurchService/ListMemberGroups"))
+                .contains("ef:church:member-groups:read");
+    }
+
+    @Test
     @DisplayName("GetMemberLeaders is keyed by its full gRPC name, with the scope only auth holds")
     void churchServiceWithGetMemberLeaders() {
-        S2sScopeRegistry reg = new S2sScopeRegistry(List.of(new ChurchServiceWithBackOffice()));
+        S2sScopeRegistry reg = new S2sScopeRegistry(List.of(new ChurchServiceWithSharedSongs()));
 
         assertThat(reg.requiredScope("ecclesiaflow.church.ChurchService/GetMemberLeaders"))
                 .contains("ef:church:leaders:read");
@@ -104,13 +125,23 @@ class S2sScopeRegistryChurchServiceTest {
         }
     }
 
-    /** ChurchService with every RPC annotated, GetMemberLeaders included. */
-    static class ChurchServiceWithBackOffice extends ChurchServiceBeforeBackOffice {
+    /** ChurchService as church serves it with the back-office's RPC, before the shared songs'. */
+    static class ChurchServiceBeforeSharedSongs extends ChurchServiceBeforeBackOffice {
 
         @S2sScopeRequired("ef:church:leaders:read")
         @Override
         public void getMemberLeaders(GetMemberLeadersRequest request,
                                      StreamObserver<GetMemberLeadersResponse> response) {
+        }
+    }
+
+    /** ChurchService with every RPC annotated, ListMemberGroups included. */
+    static class ChurchServiceWithSharedSongs extends ChurchServiceBeforeSharedSongs {
+
+        @S2sScopeRequired("ef:church:member-groups:read")
+        @Override
+        public void listMemberGroups(ListMemberGroupsRequest request,
+                                     StreamObserver<ListMemberGroupsResponse> response) {
         }
     }
 }

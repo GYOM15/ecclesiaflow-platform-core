@@ -58,6 +58,11 @@ service ChurchService {
   // leader the support reached leads a church the person belongs to. Scope
   // ef:church:leaders:read, granted to auth only.
   rpc GetMemberLeaders(GetMemberLeadersRequest) returns (GetMemberLeadersResponse);
+  // Asked by presentation before it serves a church's songs to a member: a
+  // share names a group and presentation keeps no membership, so leaving the
+  // group closes the songs. Presentation refuses on any failure. Scope
+  // ef:church:member-groups:read, granted to presentation only.
+  rpc ListMemberGroups(ListMemberGroupsRequest) returns (ListMemberGroupsResponse);
 }
 
 // ============================================================================
@@ -213,4 +218,22 @@ message MemberChurchLeaders {
   // Keycloak subs of the church's active administrators, the owner left out.
   // The person may be among them: the caller excludes them itself.
   repeated string admin_user_ids = 3;
+}
+
+// ============================================================================
+// List Member Groups
+// ============================================================================
+
+message ListMemberGroupsRequest {
+  string church_id = 1;
+  // Keycloak sub of the person.
+  string user_id = 2;
+}
+
+// The active groups of that church the person belongs to or leads. Empty for a
+// person unknown, removed or of another church, as for one in no group: the
+// caller cannot tell them apart. Failures are reported through the gRPC status,
+// never in the response.
+message ListMemberGroupsResponse {
+  repeated string group_ids = 1;
 }
