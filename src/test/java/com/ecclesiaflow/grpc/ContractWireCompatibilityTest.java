@@ -31,6 +31,7 @@ import com.ecclesiaflow.grpc.events.billing.BillingNoticeEvent;
 import com.ecclesiaflow.grpc.events.billing.ChurchEntitlementChangedEvent;
 import com.ecclesiaflow.grpc.events.chat.ChatDomainEventsProto;
 import com.ecclesiaflow.grpc.events.chat.ChatMessagePostedEvent;
+import com.ecclesiaflow.grpc.events.church.AnnouncementsRemovedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchActivatedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchAppointmentSettingsChangedEvent;
 import com.ecclesiaflow.grpc.events.church.ChurchClosedEvent;
@@ -253,7 +254,7 @@ class ContractWireCompatibilityTest {
                 ChurchSuspendedEvent.class, ChurchSuspensionLiftedEvent.class,
                 ChurchClosureRequestedEvent.class, ChurchClosureCancelledEvent.class, ChurchClosedEvent.class,
                 ChurchClosedMemberNamesEvent.class,
-                PayoutHoldChangedEvent.class))
+                PayoutHoldChangedEvent.class, AnnouncementsRemovedEvent.class))
                 .extracting(Class::getName)
                 .containsExactly(
                         "com.ecclesiaflow.grpc.events.auth.SetupTokenIssuedEvent",
@@ -305,7 +306,8 @@ class ContractWireCompatibilityTest {
                         "com.ecclesiaflow.grpc.events.church.ChurchClosureCancelledEvent",
                         "com.ecclesiaflow.grpc.events.church.ChurchClosedEvent",
                         "com.ecclesiaflow.grpc.events.church.ChurchClosedMemberNamesEvent",
-                        "com.ecclesiaflow.grpc.events.payments.PayoutHoldChangedEvent");
+                        "com.ecclesiaflow.grpc.events.payments.PayoutHoldChangedEvent",
+                        "com.ecclesiaflow.grpc.events.church.AnnouncementsRemovedEvent");
     }
 
     private static List<Descriptor> events() {
@@ -555,6 +557,7 @@ class ContractWireCompatibilityTest {
               CheckBillingRight ecclesiaflow.church.CheckBillingRightRequest -> ecclesiaflow.church.CheckBillingRightResponse
               GetBillingProfile ecclesiaflow.church.GetBillingProfileRequest -> ecclesiaflow.church.GetBillingProfileResponse
               GetMemberLeaders ecclesiaflow.church.GetMemberLeadersRequest -> ecclesiaflow.church.GetMemberLeadersResponse
+              ListMemberGroups ecclesiaflow.church.ListMemberGroupsRequest -> ecclesiaflow.church.ListMemberGroupsResponse
             message ecclesiaflow.church.OnSignupCompletedRequest
               1 string user_id
               2 string church_id
@@ -603,6 +606,11 @@ class ContractWireCompatibilityTest {
               1 string church_id
               2 string owner_user_id
               3 repeated string admin_user_ids
+            message ecclesiaflow.church.ListMemberGroupsRequest
+              1 string church_id
+              2 string user_id
+            message ecclesiaflow.church.ListMemberGroupsResponse
+              1 repeated string group_ids
             enum ecclesiaflow.church.ActivationStatus
               0 ACTIVATION_STATUS_UNSPECIFIED
               1 ACTIVATED
@@ -927,6 +935,11 @@ class ContractWireCompatibilityTest {
               2 int64 occurred_at_epoch_ms
               3 string church_id
               4 bool sms_allowed
+            message ecclesiaflow.events.church.v1.AnnouncementsRemovedEvent
+              1 string event_id
+              2 int64 occurred_at_epoch_ms
+              3 string church_id
+              4 repeated string announcement_ids
             file ecclesiaflow/events/members/v1/members_events.proto package ecclesiaflow.events.members.v1 java_package com.ecclesiaflow.grpc.events.members
             message ecclesiaflow.events.members.v1.MemberProfileChangedEvent
               1 string event_id
@@ -1759,6 +1772,7 @@ class ContractWireCompatibilityTest {
             church.member.capabilities-changed.v1 ecclesiaflow.events.church.v1.MemberCapabilitiesChangedEvent
             church.public-identity.changed.v1 ecclesiaflow.events.church.v1.ChurchPublicIdentityChangedEvent
             church.appointments.settings-changed.v1 ecclesiaflow.events.church.v1.ChurchAppointmentSettingsChangedEvent
+            church.announcement.removed.v1 ecclesiaflow.events.church.v1.AnnouncementsRemovedEvent
             members.profile.changed ecclesiaflow.events.members.v1.MemberProfileChangedEvent
             members.profile.anonymized ecclesiaflow.events.members.v1.MemberAnonymizedEvent
             members.contacts.erased ecclesiaflow.events.members.v1.MemberContactsErasedEvent

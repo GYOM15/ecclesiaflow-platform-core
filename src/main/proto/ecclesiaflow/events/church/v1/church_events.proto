@@ -324,3 +324,25 @@ message ChurchAppointmentSettingsChangedEvent {
   // Whether the church's credits may pay appointment SMS.
   bool sms_allowed = 4;
 }
+
+// Emitted when announcements of a church disappear, erased by hand or by the
+// cleanup of the expired ones, in the transaction that erases them. One event
+// per batch of at most 200 announcements of one church, each batch with its own
+// event_id. Presentation erases the slides made for them. It carries nothing of
+// what they said nor of who wrote or erased them.
+message AnnouncementsRemovedEvent {
+  option (ecclesiaflow.events.routing_keys) = "church.announcement.removed.v1";
+
+  // Unique per batch, never shared by two batches. Consumers dedupe on it.
+  string event_id = 1;
+
+  // Milliseconds since Unix epoch (UTC) at which the announcements were erased.
+  int64 occurred_at_epoch_ms = 2;
+
+  // The church they all belonged to. A consumer erases only what it holds for
+  // this church, and ignores an announcement it does not know.
+  string church_id = 3;
+
+  // At most 200: a larger cleanup is split into several events.
+  repeated string announcement_ids = 4;
+}
